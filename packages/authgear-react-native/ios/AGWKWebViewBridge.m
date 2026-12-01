@@ -256,6 +256,17 @@ NSString *AGWKWebViewBridgeStatusString(AGWKWebViewBridgeStatus status)
     return text ?: fallback;
 }
 
++ (BOOL)isBridgeAllowedOrigin:(NSURL *)url
+{
+    NSString *scheme = url.scheme.lowercaseString;
+    NSString *host = url.host.lowercaseString;
+    if (scheme == nil || host.length == 0) {
+        return NO;
+    }
+    return [scheme isEqualToString:@"https"] ||
+        ([scheme isEqualToString:@"http"] && [host isEqualToString:@"localhost"]);
+}
+
 + (BOOL)isAllowedOriginWithScheme:(NSString *)scheme
                              host:(NSString *)host
                              port:(NSInteger)port

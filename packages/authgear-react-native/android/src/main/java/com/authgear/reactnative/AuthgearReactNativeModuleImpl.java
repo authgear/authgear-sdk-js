@@ -17,6 +17,8 @@ import java.security.PublicKey;
 import java.security.SecureRandom;
 import java.security.Signature;
 import java.security.interfaces.RSAPublicKey;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -772,6 +774,7 @@ class AuthgearReactNativeModuleImpl implements ActivityEventListener {
             webViewOptions.redirectURI = redirectURI;
             webViewOptions.actionBarBackgroundColor = actionBarBackgroundColor;
             webViewOptions.actionBarButtonTintColor = actionBarButtonTintColor;
+            webViewOptions.bridgeAllowedOrigins = this.readUriList(options, "bridgeAllowedOrigins");
             if (wechatRedirectURIString != null) {
                 String intentAction = String.format("com.authgear.reactnative.callback.%s", invocationID);
                 handle.mBroadcastReceiver = new BroadcastReceiver() {
@@ -803,6 +806,24 @@ class AuthgearReactNativeModuleImpl implements ActivityEventListener {
                 startActivityHandle.value.mPromise.reject(e);
             }
         }
+    }
+
+    private List<Uri> readUriList(ReadableMap map, String key) {
+        List<Uri> uris = new ArrayList<>();
+        if (!map.hasKey(key)) {
+            return uris;
+        }
+        ReadableArray array = map.getArray(key);
+        if (array == null) {
+            return uris;
+        }
+        for (int i = 0; i < array.size(); i++) {
+            String s = array.getString(i);
+            if (s != null) {
+                uris.add(Uri.parse(s));
+            }
+        }
+        return uris;
     }
 
     private Integer readColorInt(ReadableMap map, String key) {

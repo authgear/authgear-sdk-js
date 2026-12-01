@@ -19,7 +19,7 @@ NSInteger const AGWKWebViewControllerErrorCodeCanceledLogin = 1;
 
 @implementation AGWKWebViewController
 
-- (instancetype)initWithURL:(NSURL *)url redirectURI:(NSURL *)redirectURI isInspectable:(BOOL)isInspectable completionHandler:(void (^)(NSURL *url, NSError *error))completionHandler
+- (instancetype)initWithURL:(NSURL *)url redirectURI:(NSURL *)redirectURI isInspectable:(BOOL)isInspectable bridgeAllowedOrigins:(NSArray<NSURL *> *)bridgeAllowedOrigins completionHandler:(void (^)(NSURL *url, NSError *error))completionHandler
 {
     self = [super initWithNibName:nil bundle:nil];
     self.url = url;
@@ -36,11 +36,20 @@ NSInteger const AGWKWebViewControllerErrorCodeCanceledLogin = 1;
     WKUserScript *userScript = [[WKUserScript alloc] initWithSource:disableUserSelectScript injectionTime:WKUserScriptInjectionTimeAtDocumentEnd forMainFrameOnly:NO];
     [configuration.userContentController addUserScript:userScript];
 
-    // Provide the AuthUI bridge to pages of the endpoint's origin.
+    // Provide the AuthUI bridge to pages of the endpoint's origin, and the origins the app allows.
     // The page world is required because AuthUI's scripts run in it.
     if (@available(iOS 16.0, *)) {
-        // url is nil if the string from JavaScript is not a valid URL. Then no page is allowed.
-        AGWKWebViewBridge *bridge = [[AGWKWebViewBridge alloc] initWithAllowedOrigins:url == nil ? @[] : @[url]];
+        // url is nil if the string from JavaScript is not a valid URL. Then the endpoint's origin is not allowed.
+        NSMutableArray<NSURL *> *allowedOrigins = [NSMutableArray array];
+        if (url != nil) {
+            [allowedOrigins addObject:url];
+        }
+        for (NSURL *origin in bridgeAllowedOrigins) {
+            if ([AGWKWebViewBridgeMessages isBridgeAllowedOrigin:origin]) {
+                [allowedOrigins addObject:origin];
+            }
+        }
+        AGWKWebViewBridge *bridge = [[AGWKWebViewBridge alloc] initWithAllowedOrigins:allowedOrigins];
         // Weak, so that the bridge, which the user content controller holds, does not hold this view controller.
         __weak typeof(self) weakSelf = self;
         bridge.presentationAnchorProvider = ^ASPresentationAnchor _Nullable {

@@ -21,7 +21,9 @@ typedef void(^AGWKWebViewControllerCompletionHandler)(NSURL *url, NSError *error
 
 @interface AGWKWebViewController : UIViewController <WKNavigationDelegate>
 
-- (instancetype)initWithURL:(NSURL *)url redirectURI:(NSURL *)redirectURI isInspectable:(BOOL)isInspectable completionHandler:(AGWKWebViewControllerCompletionHandler) completionHandler;
+// bridgeAllowedOrigins are URLs whose origins may use authgearBridge besides the origin of url.
+// Only https URLs, and http URLs with the host localhost, are used.
+- (instancetype)initWithURL:(NSURL *)url redirectURI:(NSURL *)redirectURI isInspectable:(BOOL)isInspectable bridgeAllowedOrigins:(NSArray<NSURL *> *)bridgeAllowedOrigins completionHandler:(AGWKWebViewControllerCompletionHandler) completionHandler;
 
 @property (nonatomic, weak) id<AGWKWebViewControllerPresentationContextProviding> presentationContextProvider;
 @property (nonatomic, copy) UIColor *navigationBarBackgroundColor;

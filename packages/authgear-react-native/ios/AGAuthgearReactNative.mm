@@ -236,10 +236,22 @@ RCT_EXPORT_METHOD(openAuthorizeURLWithWebView:(NSDictionary *)options
     UIColor *navigationBarButtonTintColor = [self uiColorFromNSString:options[@"navigationBarButtonTintColor"]];
     BOOL isInspectable = [self boolFromNSString:options[@"iosIsInspectable"]];
     NSString *wechatRedirectURIString = options[@"iosWechatRedirectURI"];
+    NSMutableArray<NSURL *> *bridgeAllowedOrigins = [NSMutableArray array];
+    id bridgeAllowedOriginStrings = options[@"bridgeAllowedOrigins"];
+    if ([bridgeAllowedOriginStrings isKindOfClass:[NSArray class]]) {
+        for (id s in (NSArray *)bridgeAllowedOriginStrings) {
+            NSURL *origin = [s isKindOfClass:[NSString class]] ? [[NSURL alloc] initWithString:s] : nil;
+            if (origin != nil) {
+                [bridgeAllowedOrigins addObject:origin];
+            }
+        }
+    }
 
     AGWKWebViewController *controller = [[AGWKWebViewController alloc] initWithURL:[[NSURL alloc] initWithString:url]
                                                                        redirectURI:[[NSURL alloc] initWithString:redirectURI]
-                                                                       isInspectable:isInspectable completionHandler:^(NSURL *url, NSError *error) {
+                                                                       isInspectable:isInspectable
+                                                                bridgeAllowedOrigins:bridgeAllowedOrigins
+                                                                   completionHandler:^(NSURL *url, NSError *error) {
         if (error) {
             BOOL isUserCancelled = [error.domain isEqualToString:AGWKWebViewControllerErrorDomain] && error.code == AGWKWebViewControllerErrorCodeCanceledLogin;
             if (isUserCancelled) {

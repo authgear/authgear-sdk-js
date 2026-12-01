@@ -62,6 +62,23 @@ final class WebViewBridgeMessages {
         return rule;
     }
 
+    // Whether a URL of bridgeAllowedOrigins may be allowed:
+    // https, or http with the host localhost, as browsers treat localhost as a secure context.
+    static boolean isBridgeAllowedOrigin(@NonNull String url) {
+        URI uri;
+        try {
+            uri = new URI(url);
+        } catch (URISyntaxException e) {
+            return false;
+        }
+        if (uri.getScheme() == null || uri.getHost() == null) {
+            return false;
+        }
+        String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+        String host = uri.getHost().toLowerCase(Locale.ROOT);
+        return scheme.equals("https") || (scheme.equals("http") && host.equals("localhost"));
+    }
+
     static boolean sameOrigin(@NonNull URI a, @NonNull URI b) {
         if (a.getScheme() == null || b.getScheme() == null || a.getHost() == null || b.getHost() == null) {
             return false;
