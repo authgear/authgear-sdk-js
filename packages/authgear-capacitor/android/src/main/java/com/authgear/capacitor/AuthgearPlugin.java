@@ -25,6 +25,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @CapacitorPlugin(name = "Authgear")
 public class AuthgearPlugin extends Plugin {
 
@@ -166,6 +169,7 @@ public class AuthgearPlugin extends Plugin {
         webViewOptions.redirectURI = redirectURI;
         webViewOptions.actionBarBackgroundColor = actionBarBackgroundColor;
         webViewOptions.actionBarButtonTintColor = actionBarButtonTintColor;
+        webViewOptions.bridgeAllowedOrigins = this.readUriList(call, "bridgeAllowedOrigins");
 
         Context ctx = this.getContext();
         Intent intent = WebKitWebViewActivity.createIntent(ctx, webViewOptions);
@@ -487,6 +491,21 @@ public class AuthgearPlugin extends Plugin {
             default:
                 return "ERROR_UNKNOWN";
         }
+    }
+
+    private List<Uri> readUriList(PluginCall call, String key) {
+        List<Uri> uris = new ArrayList<>();
+        JSArray array = call.getArray(key);
+        if (array == null) {
+            return uris;
+        }
+        for (int i = 0; i < array.length(); i++) {
+            String s = array.optString(i, null);
+            if (s != null) {
+                uris.add(Uri.parse(s));
+            }
+        }
+        return uris;
     }
 
     private Integer readColorInt(PluginCall call, String key) {

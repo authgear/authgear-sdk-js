@@ -49,6 +49,28 @@ public class WebViewBridgeTest {
     }
 
     @Test
+    public void bridgeAllowedOriginAllowsHttps() {
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("https://ui.example.com"));
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("https://ui.example.com:8443/login?x=1"));
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("HTTPS://UI.EXAMPLE.COM"));
+    }
+
+    @Test
+    public void bridgeAllowedOriginAllowsHttpOnlyForLocalhost() {
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("http://localhost:8300/login"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("http://ui.example.com"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("http://127.0.0.1:8300"));
+    }
+
+    @Test
+    public void bridgeAllowedOriginRejectsOtherURLs() {
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("myapp://host"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("ui.example.com"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("https://"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("https://bad host"));
+    }
+
+    @Test
     public void allowedOriginRuleWithoutPort() throws Exception {
         assertEquals("https://auth.example.com", WebViewBridge.allowedOriginRule(new URI("https://auth.example.com")));
     }
