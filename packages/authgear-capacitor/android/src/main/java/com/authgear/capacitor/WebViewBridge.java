@@ -66,6 +66,11 @@ class WebViewBridge {
     // The pending credentials.get. Only one runs at a time.
     @Nullable
     private CancellationSignal pendingGet;
+    // The id and reply proxy of pendingGet, so that cancelPending() can reply.
+    @Nullable
+    private String pendingId;
+    @Nullable
+    private JavaScriptReplyProxy pendingReplyProxy;
 
     WebViewBridge(@NonNull Activity activity) {
         this.activity = activity;
@@ -122,14 +127,29 @@ class WebViewBridge {
         }
     }
 
-    // Cancels the pending requests without replying: the page that sent them is gone.
+    // Cancels the pending request and replies error "cancelled", as iOS does.
+    // Usually the page that sent it is gone, and the reply goes nowhere.
     // Cancelling the signal also cancels the request of Credential Manager.
+    //
+    // onPageStarted calls this when a new page commits, which is before the new page's scripts
+    // run. So a request of the new page always comes after, and it is not cancelled.
     void cancelPending() {
         CancellationSignal signal = this.pendingGet;
-        this.pendingGet = null;
+        String id = this.pendingId;
+        JavaScriptReplyProxy replyProxy = this.pendingReplyProxy;
+        this.clearPending();
         if (signal != null) {
             signal.cancel();
         }
+        if (id != null && replyProxy != null) {
+            replyProxy.postMessage(new BridgeReply(id, BridgeStatus.ERROR).setMessage("cancelled").encode());
+        }
+    }
+
+    private void clearPending() {
+        this.pendingGet = null;
+        this.pendingId = null;
+        this.pendingReplyProxy = null;
     }
 
     private void handle(
@@ -178,6 +198,8 @@ class WebViewBridge {
 
         CancellationSignal signal = new CancellationSignal();
         this.pendingGet = signal;
+        this.pendingId = id;
+        this.pendingReplyProxy = replyProxy;
         CredentialManagerCallback<GetCredentialResponse, GetCredentialException> callback =
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                     @Override
@@ -216,12 +238,12 @@ class WebViewBridge {
             @NonNull JavaScriptReplyProxy replyProxy,
             @NonNull BridgeReply reply
     ) {
-        // A cancelled request sends no reply: the page that asked is gone.
+        // cancelPending() has replied to a cancelled request.
         if (signal.isCanceled()) {
             return;
         }
         if (this.pendingGet == signal) {
-            this.pendingGet = null;
+            this.clearPending();
         }
         // onPageStarted is not called for every navigation, so cancelPending() may not have
         // been called. Drop the reply if the WebView no longer shows the page that asked.

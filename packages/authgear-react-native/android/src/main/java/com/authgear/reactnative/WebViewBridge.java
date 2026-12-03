@@ -43,7 +43,14 @@ final class WebViewBridge {
     // A credentials.get waiting for Credential Manager. Only one runs at a time.
     private static final class PendingGet {
         final CancellationSignal cancellationSignal = new CancellationSignal();
+        final String id;
+        final JavaScriptReplyProxy replyProxy;
         boolean cancelled = false;
+
+        PendingGet(@NonNull String id, @NonNull JavaScriptReplyProxy replyProxy) {
+            this.id = id;
+            this.replyProxy = replyProxy;
+        }
     }
 
     private final Activity activity;
@@ -105,14 +112,19 @@ final class WebViewBridge {
         }
     }
 
-    // Cancels the pending request without replying: the page that sent it is gone.
+    // Cancels the pending request and replies error "cancelled", as iOS does.
+    // Usually the page that sent it is gone, and the reply goes nowhere.
     // Cancelling it also cancels the request of Credential Manager.
+    //
+    // onPageStarted calls this when a new page commits, which is before the new page's scripts
+    // run. So a request of the new page always comes after, and it is not cancelled.
     void cancelPending() {
         PendingGet pendingGet = this.pendingGet;
         this.pendingGet = null;
         if (pendingGet != null) {
             pendingGet.cancelled = true;
             pendingGet.cancellationSignal.cancel();
+            pendingGet.replyProxy.postMessage(new BridgeReply(pendingGet.id, BridgeStatus.ERROR).setMessage("cancelled").encode());
         }
     }
 
@@ -169,12 +181,12 @@ final class WebViewBridge {
             return;
         }
 
-        final PendingGet pendingGet = new PendingGet();
+        final PendingGet pendingGet = new PendingGet(id, replyProxy);
         this.pendingGet = pendingGet;
         getPublicKeyCredential(id, (JSONObject) publicKey, pendingGet.cancellationSignal, new ReplyCallback() {
             @Override
             public void onReply(BridgeReply reply) {
-                // A cancelled request does not reply: the page that sent it is gone.
+                // cancelPending() has replied to a cancelled request.
                 if (pendingGet.cancelled) {
                     return;
                 }
