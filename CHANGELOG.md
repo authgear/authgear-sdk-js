@@ -1,110 +1,63 @@
 # Changelog
 
-## [Unreleased]
+## Unreleased
 
 ### Added
 
-- **react-native, capacitor:** `bridgeAllowedOrigins` in
-  `WebKitWebViewUIImplementationOptions`: URLs whose origins may use the bridge
-  besides the endpoint's, such as a Custom UI's URL. A URL is ignored unless
-  its scheme is `https`, or it is `http` with the host `localhost`. A listed
-  page can show the passkey sheet in the app, so list only origins you control.
+- **react-native, capacitor:** `bridgeAllowedOrigins` in `WebKitWebViewUIImplementationOptions`: URLs whose origins may use the bridge besides the endpoint's, such as a Custom UI's URL. A URL is ignored unless its scheme is `https`, or it is `http` with the host `localhost`. A listed page can show the passkey sheet in the app, so list only origins you control.
 
 ### Changed
 
-- **react-native:** The default Android `minSdkVersion` of the library is now
-  23, up from 16, because `androidx.credentials:credentials` 1.5.0 requires 21
-  or higher. Apps that set `minSdkVersion` themselves are not affected.
+- **react-native:** The default Android `minSdkVersion` of the library is now 23, up from 16, because `androidx.credentials:credentials` 1.5.0 requires 21 or higher. Apps that set `minSdkVersion` themselves are not affected.
 
 ### Fixed
 
-- Settings actions without a login ID (change password, delete account, add
-  email, phone or username) no longer send `q_login_id=undefined` to the
-  server.
-- **react-native, capacitor:** On Android, the WebView bridge no longer drops
-  its reply when the page's URL has a character such as `|` in its path, query
-  or fragment. Before, the page waited for the reply forever.
-- **react-native, capacitor:** On Android, when a navigation cancels a pending
-  passkey request, the bridge replies with the error `cancelled`, as on iOS.
-  Before, it did not reply.
+- Settings actions without a login ID (change password, delete account, add email, phone or username) no longer send `q_login_id=undefined` to the server.
+- **react-native, capacitor:** On Android, the WebView bridge no longer drops its reply when the page's URL has a character such as `|` in its path, query or fragment. Before, the page waited for the reply forever.
+- **react-native, capacitor:** On Android, when a navigation cancels a pending passkey request, the bridge replies with the error `cancelled`, as on iOS. Before, it did not reply.
 
 <a name="v7.2.0"></a>
 ## [v7.2.0](https://github.com/authgear/authgear-sdk-js/compare/v7.1.0...v7.2.0) (2026-12-03)
 
 ### Added
 
-- **react-native, capacitor:** `WebKitWebViewUIImplementation` lets AuthUI
-  offer a passkey that is already on this device as soon as the login page
-  loads, on iOS 16+ and where the Android WebView supports web message
-  listeners. As in a browser, the request is refused unless its `rpId` is the
-  page's host or a parent domain of it, compared without case. Adds the Android
-  dependencies `androidx.credentials:credentials` and
-  `androidx.credentials:credentials-play-services-auth` 1.5.0.
+- **react-native, capacitor:** `WebKitWebViewUIImplementation` lets AuthUI offer a passkey that is already on this device as soon as the login page loads, on iOS 16+ and where the Android WebView supports web message listeners. As in a browser, the request is refused unless its `rpId` is the page's host or a parent domain of it, compared without case. Adds the Android dependencies `androidx.credentials:credentials` and `androidx.credentials:credentials-play-services-auth` 1.5.0.
 
 ### Changed
 
-- **react-native, capacitor:** Android apps must compile with `compileSdk` 35
-  or higher, because `androidx.credentials:credentials` and
-  `androidx.credentials:credentials-play-services-auth` 1.5.0 require it.
-- **react-native, capacitor:** On Android, the activity of
-  `WebKitWebViewUIImplementation` handles rotation and window resizing itself
-  instead of being recreated, so the page is no longer reloaded.
+- **react-native, capacitor:** Android apps must compile with `compileSdk` 35 or higher, because `androidx.credentials:credentials` and `androidx.credentials:credentials-play-services-auth` 1.5.0 require it.
+- **react-native, capacitor:** On Android, the activity of `WebKitWebViewUIImplementation` handles rotation and window resizing itself instead of being recreated, so the page is no longer reloaded.
 
 <a name="v7.1.0"></a>
 ## [v7.1.0](https://github.com/authgear/authgear-sdk-js/compare/v7.0.0...v7.1.0) (2026-11-11)
 
 ### Added
 
-- `authenticate()` accepts an optional `resource` (RFC 8707 resource
-  indicator). Access tokens of the resulting session, including
-  refreshed ones, have `aud` set to that resource URI. On web it has no
-  effect with `sessionType: "cookie"`.
-- `authenticate()` accepts optional `scopes` to request the scopes of the API
-  resource given in `resource`. They are merged with the scopes required by
-  the SDK, so the scopes required by the SDK are always requested.
-- `configure()` accepts optional `resource` and `scopes` as defaults for the
-  calls below. A value given to a call replaces the default; the scopes
-  required by the SDK are still always merged in. On web, the defaults are
-  ignored with `sessionType: "cookie"`.
-- **web:** `startPromoteAnonymousUser()` accepts optional `resource` and
-  `scopes`. `authenticateAnonymously()` accepts an optional options object with
-  `resource` and `scopes`.
-- **react-native:** `promoteAnonymousUser()` accepts optional `resource` and
-  `scopes`. `authenticateAnonymously()` accepts an optional options object with
-  `resource` and `scopes`.
-- **react-native, capacitor:** `authenticateBiometric()` accepts optional
-  `resource` and `scopes`.
-- **react-native, capacitor:** `makePreAuthenticatedURL()` accepts an optional
-  `resource`, which defaults to `configure()`'s `resource`.
+- `authenticate()` accepts an optional `resource` (RFC 8707 resource indicator). Access tokens of the resulting session, including refreshed ones, have `aud` set to that resource URI. On web it has no effect with `sessionType: "cookie"`.
+- `authenticate()` accepts optional `scopes` to request the scopes of the API resource given in `resource`. They are merged with the scopes required by the SDK, so the scopes required by the SDK are always requested.
+- `configure()` accepts optional `resource` and `scopes` as defaults for the calls below. A value given to a call replaces the default; the scopes required by the SDK are still always merged in. On web, the defaults are ignored with `sessionType: "cookie"`.
+- **web:** `startPromoteAnonymousUser()` accepts optional `resource` and `scopes`. `authenticateAnonymously()` accepts an optional options object with `resource` and `scopes`.
+- **react-native:** `promoteAnonymousUser()` accepts optional `resource` and `scopes`. `authenticateAnonymously()` accepts an optional options object with `resource` and `scopes`.
+- **react-native, capacitor:** `authenticateBiometric()` accepts optional `resource` and `scopes`.
+- **react-native, capacitor:** `makePreAuthenticatedURL()` accepts an optional `resource`, which defaults to `configure()`'s `resource`.
 
 <a name="v7.0.0"></a>
 ## [v7.0.0](https://github.com/authgear/authgear-sdk-js/compare/v6.0.0...v7.0.0) (2026-09-03)
 
-### Breaking Changes
+### Breaking
 
-- **capacitor:** Capacitor 5 is no longer supported; `@capacitor/core`
-  `peerDependencies` is now `^6.0.0 || ^7.0.0`. iOS plugin registration
-  moved from the Objective-C `CAP_PLUGIN` macro to Swift
-  (`CAPBridgedPlugin`), which requires Capacitor 6+. Upgrade your app to
-  Capacitor 6 or 7 before upgrading.
+- **capacitor:** Capacitor 5 is no longer supported; `@capacitor/core` `peerDependencies` is now `^6.0.0 || ^7.0.0`. iOS plugin registration moved from the Objective-C `CAP_PLUGIN` macro to Swift (`CAPBridgedPlugin`), which requires Capacitor 6+. Upgrade your app to Capacitor 6 or 7 before upgrading.
 
 ### Added
 
-- **capacitor:** The iOS plugin can now be consumed via Swift Package
-  Manager. Apps using Capacitor's SPM integration pick it up
-  automatically via `npx cap sync`; CocoaPods continues to work
-  unchanged.
+- **capacitor:** The iOS plugin can now be consumed via Swift Package Manager. Apps using Capacitor's SPM integration pick it up automatically via `npx cap sync`; CocoaPods continues to work unchanged.
 
 <a name="v6.0.0"></a>
 ## [v6.0.0](https://github.com/authgear/authgear-sdk-js/compare/v5.1.0...v6.0.0) (2026-07-23)
 
-### Breaking Changes
+### Breaking
 
-- **react-native:** No longer ships pre-generated native code. Native
-  bindings are now generated by your app's own React Native build via
-  standard autolinking/codegen. No JS API changes. If your app's
-  native build bypasses autolinking, verify a clean build still
-  generates `AuthgearReactNativeSpec` before upgrading.
+- **react-native:** No longer ships pre-generated native code. Native bindings are now generated by your app's own React Native build via standard autolinking/codegen. No JS API changes. If your app's native build bypasses autolinking, verify a clean build still generates `AuthgearReactNativeSpec` before upgrading.
 
 <a name="v2.11.0"></a>
 ## [v2.11.0](https://github.com/authgear/authgear-sdk-js/compare/v2.11.0-rc.0...v2.11.0) (2024-07-23)
