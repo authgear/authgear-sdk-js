@@ -1,5 +1,5 @@
 PODS:
-  - authgear-react-native (7.1.0):
+  - authgear-react-native (7.2.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2160,7 +2160,7 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon/yoga"
 
 SPEC CHECKSUMS:
-  authgear-react-native: f7a6a201b457ee0f27c46630593337df3cdebcd2
+  authgear-react-native: 568091f5afac1cb4f5abedde3b399089f50a583f
   FBLazyVector: b3e7ad108f0d882e30445c5527d774e3fd432f3d
   hermes-engine: a2e65de4c65bcc5f778e5b51c1d5a1bfb7a3666f
   RCTDeprecation: 2a74a2c57675e64419bd89078efde81f7c1de90b

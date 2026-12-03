@@ -1,6 +1,7 @@
 # Changelog
 
-## [Unreleased]
+<a name="v7.2.0"></a>
+## [v7.2.0](https://github.com/authgear/authgear-sdk-js/compare/v7.1.0...v7.2.0) (2026-12-03)
 
 ### Added
 
