@@ -9,6 +9,8 @@
   besides the endpoint's, such as a Custom UI's URL. A URL is ignored unless
   its scheme is `https`, or it is `http` with the host `localhost`. A listed
   page can show the passkey sheet in the app, so list only origins you control.
+- **capacitor:** Supports Capacitor 8, with CocoaPods and Swift Package
+  Manager. Capacitor 6 and 7 are still supported.
 
 ### Changed
 
