@@ -82,6 +82,8 @@ export async function openAuthorizeURLWithWebView(options: {
 
   iosWechatRedirectURI?: string;
   androidWechatRedirectURI?: string;
+
+  bridgeAllowedOrigins?: string[];
 }): Promise<string> {
   const redirectURIWithQuery: string = await _wrapPromise(
     AuthgearReactNative.openAuthorizeURLWithWebView(options)

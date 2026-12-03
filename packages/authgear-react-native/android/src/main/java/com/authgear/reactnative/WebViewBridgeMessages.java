@@ -62,6 +62,21 @@ final class WebViewBridgeMessages {
         return rule;
     }
 
+    // Whether a URL of bridgeAllowedOrigins may be allowed:
+    // https, or http with the host localhost, as browsers treat localhost as a secure context.
+    static boolean isBridgeAllowedOrigin(@NonNull String url) {
+        URI uri = parseOrigin(url);
+        if (uri == null) {
+            return false;
+        }
+        if (uri.getScheme() == null || uri.getHost() == null) {
+            return false;
+        }
+        String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+        String host = uri.getHost().toLowerCase(Locale.ROOT);
+        return scheme.equals("https") || (scheme.equals("http") && host.equals("localhost"));
+    }
+
     static boolean sameOrigin(@NonNull URI a, @NonNull URI b) {
         if (a.getScheme() == null || b.getScheme() == null || a.getHost() == null || b.getHost() == null) {
             return false;
@@ -73,15 +88,40 @@ final class WebViewBridgeMessages {
         return schemeA.equals(schemeB) && hostA.equals(hostB) && portOf(a, schemeA) == portOf(b, schemeB);
     }
 
-    // False when either is null or not a valid URI.
+    // False when the origin of either is not valid.
     static boolean isSameOrigin(@Nullable String a, @Nullable String b) {
-        if (a == null || b == null) {
+        URI originA = parseOrigin(a);
+        URI originB = parseOrigin(b);
+        if (originA == null || originB == null) {
             return false;
         }
+        return sameOrigin(originA, originB);
+    }
+
+    // The scheme and authority of url, as a URI, or null when they are not valid.
+    // Only they are parsed, because java.net.URI rejects characters that browsers leave
+    // in the path, query and fragment, such as "|", "{", "}" and "^".
+    @Nullable
+    static URI parseOrigin(@Nullable String url) {
+        if (url == null) {
+            return null;
+        }
+        int authorityStart = url.indexOf("://");
+        if (authorityStart < 0) {
+            return null;
+        }
+        authorityStart += 3;
+        int end = url.length();
+        for (char c : new char[]{'/', '?', '#'}) {
+            int i = url.indexOf(c, authorityStart);
+            if (i >= 0 && i < end) {
+                end = i;
+            }
+        }
         try {
-            return sameOrigin(new URI(a), new URI(b));
+            return new URI(url.substring(0, end));
         } catch (URISyntaxException e) {
-            return false;
+            return null;
         }
     }
 

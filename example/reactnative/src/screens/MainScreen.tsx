@@ -420,6 +420,10 @@ const HomeScreen: React.FC = () => {
                 actionBarBackgroundColor: 0x00ffffff,
                 actionBarButtonTintColor: 0xff000000,
               },
+              // The Custom UI of the demo project, so that it can use the passkey on page load.
+              bridgeAllowedOrigins: [
+                'https://ui.demo-app2app.qa.authgear-staging.com',
+              ],
               sendWechatAuthRequest,
             })
           : undefined,

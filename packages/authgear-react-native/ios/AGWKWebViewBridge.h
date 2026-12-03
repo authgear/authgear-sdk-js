@@ -124,6 +124,10 @@ FOUNDATION_EXPORT NSString *AGWKWebViewBridgeStatusString(AGWKWebViewBridgeStatu
 
 + (NSString *)encodeReply:(AGWKWebViewBridgeReply *)reply;
 
+/// Whether a URL of bridgeAllowedOrigins may be allowed:
+/// https, or http with the host localhost, as browsers treat localhost as a secure context.
++ (BOOL)isBridgeAllowedOrigin:(NSURL *)url;
+
 /// Whether a page of this origin may use the bridge.
 /// Only the scheme, host and port of each allowed URL are used.
 /// A port of 0 means the default port of the scheme, as in WKSecurityOrigin.

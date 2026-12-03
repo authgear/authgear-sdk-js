@@ -66,6 +66,11 @@ class WebViewBridge {
     // The pending credentials.get. Only one runs at a time.
     @Nullable
     private CancellationSignal pendingGet;
+    // The id and reply proxy of pendingGet, so that cancelPending() can reply.
+    @Nullable
+    private String pendingId;
+    @Nullable
+    private JavaScriptReplyProxy pendingReplyProxy;
 
     WebViewBridge(@NonNull Activity activity) {
         this.activity = activity;
@@ -76,19 +81,17 @@ class WebViewBridge {
             return;
         }
         Set<String> rules = new HashSet<>();
-        try {
-            for (Uri uri : allowedOrigins) {
-                if (uri == null) {
-                    continue;
-                }
-                String rule = allowedOriginRule(new URI(uri.toString()));
-                if (rule != null) {
-                    rules.add(rule);
-                }
+        for (Uri uri : allowedOrigins) {
+            if (uri == null) {
+                continue;
             }
-        } catch (URISyntaxException e) {
-            Log.w(LOGTAG, "authgearBridge is not installed: invalid URL", e);
-            return;
+            URI origin = parseOrigin(uri.toString());
+            String rule = origin == null ? null : allowedOriginRule(origin);
+            if (rule == null) {
+                Log.w(LOGTAG, "authgearBridge skips an invalid URL");
+                continue;
+            }
+            rules.add(rule);
         }
         if (rules.isEmpty()) {
             Log.w(LOGTAG, "authgearBridge is not installed: no allowed origin");
@@ -124,14 +127,29 @@ class WebViewBridge {
         }
     }
 
-    // Cancels the pending requests without replying: the page that sent them is gone.
+    // Cancels the pending request and replies error "cancelled", as iOS does.
+    // Usually the page that sent it is gone, and the reply goes nowhere.
     // Cancelling the signal also cancels the request of Credential Manager.
+    //
+    // onPageStarted calls this when a new page commits, which is before the new page's scripts
+    // run. So a request of the new page always comes after, and it is not cancelled.
     void cancelPending() {
         CancellationSignal signal = this.pendingGet;
-        this.pendingGet = null;
+        String id = this.pendingId;
+        JavaScriptReplyProxy replyProxy = this.pendingReplyProxy;
+        this.clearPending();
         if (signal != null) {
             signal.cancel();
         }
+        if (id != null && replyProxy != null) {
+            replyProxy.postMessage(new BridgeReply(id, BridgeStatus.ERROR).setMessage("cancelled").encode());
+        }
+    }
+
+    private void clearPending() {
+        this.pendingGet = null;
+        this.pendingId = null;
+        this.pendingReplyProxy = null;
     }
 
     private void handle(
@@ -180,6 +198,8 @@ class WebViewBridge {
 
         CancellationSignal signal = new CancellationSignal();
         this.pendingGet = signal;
+        this.pendingId = id;
+        this.pendingReplyProxy = replyProxy;
         CredentialManagerCallback<GetCredentialResponse, GetCredentialException> callback =
                 new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
                     @Override
@@ -218,12 +238,12 @@ class WebViewBridge {
             @NonNull JavaScriptReplyProxy replyProxy,
             @NonNull BridgeReply reply
     ) {
-        // A cancelled request sends no reply: the page that asked is gone.
+        // cancelPending() has replied to a cancelled request.
         if (signal.isCanceled()) {
             return;
         }
         if (this.pendingGet == signal) {
-            this.pendingGet = null;
+            this.clearPending();
         }
         // onPageStarted is not called for every navigation, so cancelPending() may not have
         // been called. Drop the reply if the WebView no longer shows the page that asked.
@@ -293,6 +313,23 @@ class WebViewBridge {
         return rule;
     }
 
+    // Whether a URL of bridgeAllowedOrigins may be allowed:
+    // https, or http with the host localhost, as browsers treat localhost as a secure context.
+    static boolean isBridgeAllowedOrigin(@NonNull String url) {
+        URI uri = parseOrigin(url);
+        if (uri == null) {
+            return false;
+        }
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || host == null) {
+            return false;
+        }
+        scheme = scheme.toLowerCase(Locale.ROOT);
+        host = host.toLowerCase(Locale.ROOT);
+        return scheme.equals("https") || (scheme.equals("http") && host.equals("localhost"));
+    }
+
     static boolean sameOrigin(@NonNull URI a, @NonNull URI b) {
         String schemeA = a.getScheme();
         String schemeB = b.getScheme();
@@ -308,15 +345,40 @@ class WebViewBridge {
                 portOf(a, schemeA) == portOf(b, schemeB);
     }
 
-    // False when either is null or not a valid URI.
+    // False when the origin of either is not valid.
     static boolean isSameOrigin(@Nullable String a, @Nullable String b) {
-        if (a == null || b == null) {
+        URI originA = parseOrigin(a);
+        URI originB = parseOrigin(b);
+        if (originA == null || originB == null) {
             return false;
         }
+        return sameOrigin(originA, originB);
+    }
+
+    // The scheme and authority of url, as a URI, or null when they are not valid.
+    // Only they are parsed, because java.net.URI rejects characters that browsers leave
+    // in the path, query and fragment, such as "|", "{", "}" and "^".
+    @Nullable
+    static URI parseOrigin(@Nullable String url) {
+        if (url == null) {
+            return null;
+        }
+        int authorityStart = url.indexOf("://");
+        if (authorityStart < 0) {
+            return null;
+        }
+        authorityStart += 3;
+        int end = url.length();
+        for (char c : new char[]{'/', '?', '#'}) {
+            int i = url.indexOf(c, authorityStart);
+            if (i >= 0 && i < end) {
+                end = i;
+            }
+        }
         try {
-            return sameOrigin(new URI(a), new URI(b));
+            return new URI(url.substring(0, end));
         } catch (URISyntaxException e) {
-            return false;
+            return null;
         }
     }
 

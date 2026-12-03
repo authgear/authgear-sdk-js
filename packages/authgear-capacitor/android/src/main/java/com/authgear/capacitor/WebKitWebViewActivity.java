@@ -46,7 +46,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebSettingsCompat;
 import androidx.webkit.WebViewFeature;
 
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 
 public class WebKitWebViewActivity extends AppCompatActivity {
 
@@ -70,6 +71,7 @@ public class WebKitWebViewActivity extends AppCompatActivity {
 
         public Integer actionBarBackgroundColor;
         public Integer actionBarButtonTintColor;
+        public List<Uri> bridgeAllowedOrigins = new ArrayList<>();
 
         public Options() {}
 
@@ -81,6 +83,12 @@ public class WebKitWebViewActivity extends AppCompatActivity {
             }
             if (bundle.containsKey("actionBarButtonTintColor")) {
                 this.actionBarButtonTintColor = bundle.getInt("actionBarButtonTintColor");
+            }
+            ArrayList<String> bridgeAllowedOrigins = bundle.getStringArrayList("bridgeAllowedOrigins");
+            if (bridgeAllowedOrigins != null) {
+                for (String origin : bridgeAllowedOrigins) {
+                    this.bridgeAllowedOrigins.add(Uri.parse(origin));
+                }
             }
         }
 
@@ -94,6 +102,11 @@ public class WebKitWebViewActivity extends AppCompatActivity {
             if (this.actionBarButtonTintColor != null) {
                 bundle.putInt("actionBarButtonTintColor", this.actionBarButtonTintColor);
             }
+            ArrayList<String> bridgeAllowedOrigins = new ArrayList<>();
+            for (Uri origin : this.bridgeAllowedOrigins) {
+                bridgeAllowedOrigins.add(origin.toString());
+            }
+            bundle.putStringArrayList("bridgeAllowedOrigins", bridgeAllowedOrigins);
             return bundle;
         }
     }
@@ -351,10 +364,17 @@ public class WebKitWebViewActivity extends AppCompatActivity {
                 WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP
             );
         }
-        // Let AuthUI on the endpoint's origin use window.authgearBridge.
+        // Let AuthUI on the endpoint's origin, and the origins the app allows, use window.authgearBridge.
         // It must be installed before loadUrl, so that it exists when the page's scripts run.
+        List<Uri> allowedOrigins = new ArrayList<>();
+        allowedOrigins.add(options.url);
+        for (Uri origin : options.bridgeAllowedOrigins) {
+            if (WebViewBridge.isBridgeAllowedOrigin(origin.toString())) {
+                allowedOrigins.add(origin);
+            }
+        }
         this.mBridge = new WebViewBridge(this);
-        this.mBridge.install(this.mWebView, Collections.singletonList(options.url));
+        this.mBridge.install(this.mWebView, allowedOrigins);
 
         this.mRootFrameLayout.addView(this.mWebView);
         this.mRootFrameLayout.addView(this.mToolbarFrameLayout);

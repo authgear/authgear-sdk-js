@@ -44,7 +44,13 @@ class AGWKWebViewController: UIViewController, WKNavigationDelegate {
         document.documentElement.style.userSelect = 'none';
     """
 
-    init(url: URL, redirectURI: URL, isInspectable: Bool, completionHandler: @escaping CompletionHandler) {
+    init(
+        url: URL,
+        redirectURI: URL,
+        isInspectable: Bool,
+        bridgeAllowedOrigins: [URL] = [],
+        completionHandler: @escaping CompletionHandler
+    ) {
         self.url = url
         self.redirectURI = redirectURI
         self.completionHandler = completionHandler
@@ -60,10 +66,12 @@ class AGWKWebViewController: UIViewController, WKNavigationDelegate {
         )
         configuration.userContentController.addUserScript(disableUserSelectScript)
 
-        // Provide the AuthUI bridge to pages of the endpoint's origin.
+        // Provide the AuthUI bridge to pages of the endpoint's origin, and the origins the app allows.
         // .page is required because AuthUI's scripts run in the page world.
         if #available(iOS 16.0, *) {
-            let webViewBridge = AGWKWebViewBridge(allowedOrigins: [url])
+            let webViewBridge = AGWKWebViewBridge(
+                allowedOrigins: [url] + bridgeAllowedOrigins.filter { AGWKWebViewBridgeMessages.isBridgeAllowedOrigin($0) }
+            )
             configuration.userContentController.addScriptMessageHandler(
                 webViewBridge,
                 contentWorld: .page,

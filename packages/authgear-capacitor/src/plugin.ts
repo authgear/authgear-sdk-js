@@ -24,6 +24,7 @@ export interface AuthgearPlugin {
     actionBarBackgroundColor?: string;
     actionBarButtonTintColor?: string;
     iosIsInspectable?: boolean;
+    bridgeAllowedOrigins?: string[];
   }): Promise<{ redirectURI: string }>;
   checkBiometricSupported(options: BiometricOptions): Promise<void>;
   createBiometricPrivateKey(
@@ -131,6 +132,7 @@ export async function openAuthorizeURLWithWebView(options: {
   actionBarBackgroundColor?: string;
   actionBarButtonTintColor?: string;
   iosIsInspectable?: boolean;
+  bridgeAllowedOrigins?: string[];
 }): Promise<string> {
   try {
     const { redirectURI } = await Authgear.openAuthorizeURLWithWebView(options);

@@ -130,6 +130,15 @@ export interface WebKitWebViewUIImplementationOptions {
   android?: WebKitWebViewUIImplementationOptionsAndroid;
 
   /**
+   * URLs whose origins may use `authgearBridge` besides the origin of the endpoint,
+   * such as the URL of a Custom UI. Only the scheme, host and port of each URL are used.
+   * A URL is ignored unless its scheme is `https`, or it is `http` with the host `localhost`.
+   *
+   * A listed page can show the passkey sheet in the app, so list only origins you control.
+   */
+  bridgeAllowedOrigins?: string[];
+
+  /**
    * This callback will be called when user click login with WeChat in
    * react-native.
    *
@@ -195,6 +204,7 @@ export class WebKitWebViewUIImplementation implements UIImplementation {
           this.options?.android?.actionBarButtonTintColor?.toString(16),
         iosWechatRedirectURI: this.options?.ios?.wechatRedirectURI,
         androidWechatRedirectURI: this.options?.android?.wechatRedirectURI,
+        bridgeAllowedOrigins: this.options?.bridgeAllowedOrigins ?? [],
       });
     } finally {
       subscription.remove();

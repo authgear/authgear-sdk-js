@@ -132,6 +132,7 @@ public class AuthgearPlugin: CAPPlugin, CAPBridgedPlugin {
         let navigationBarBackgroundColor = call.getString("navigationBarBackgroundColor")
         let navigationBarButtonTintColor = call.getString("navigationBarButtonTintColor")
         let isInspectable = call.getBool("iosIsInspectable")
+        let bridgeAllowedOrigins = (call.getArray("bridgeAllowedOrigins", String.self) ?? []).compactMap { URL(string: $0) }
 
         DispatchQueue.main.async {
             self.impl.openAuthorizeURLWithWebView(
@@ -141,7 +142,8 @@ public class AuthgearPlugin: CAPPlugin, CAPBridgedPlugin {
                 modalPresentationStyleString: modalPresentationStyle,
                 navigationBarBackgroundColorString: navigationBarBackgroundColor,
                 navigationBarButtonTintColorString: navigationBarButtonTintColor,
-                isInspectable: isInspectable
+                isInspectable: isInspectable,
+                bridgeAllowedOrigins: bridgeAllowedOrigins
             ) { (redirectURI, error) in
                 if let error = error {
                     error.reject(call)
