@@ -76,19 +76,17 @@ class WebViewBridge {
             return;
         }
         Set<String> rules = new HashSet<>();
-        try {
-            for (Uri uri : allowedOrigins) {
-                if (uri == null) {
-                    continue;
-                }
-                String rule = allowedOriginRule(new URI(uri.toString()));
-                if (rule != null) {
-                    rules.add(rule);
-                }
+        for (Uri uri : allowedOrigins) {
+            if (uri == null) {
+                continue;
             }
-        } catch (URISyntaxException e) {
-            Log.w(LOGTAG, "authgearBridge is not installed: invalid URL", e);
-            return;
+            URI origin = parseOrigin(uri.toString());
+            String rule = origin == null ? null : allowedOriginRule(origin);
+            if (rule == null) {
+                Log.w(LOGTAG, "authgearBridge skips an invalid URL");
+                continue;
+            }
+            rules.add(rule);
         }
         if (rules.isEmpty()) {
             Log.w(LOGTAG, "authgearBridge is not installed: no allowed origin");
