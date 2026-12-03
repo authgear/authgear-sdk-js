@@ -29,6 +29,9 @@
 - **react-native, capacitor:** On Android, when a navigation cancels a pending
   passkey request, the bridge replies with the error `cancelled`, as on iOS.
   Before, it did not reply.
+- **capacitor:** On Android 16 and later, in apps that target SDK 36, the
+  back gesture in `WebKitWebViewUIImplementation` goes back one page
+  instead of cancelling authentication.
 
 <a name="v7.2.0"></a>
 ## [v7.2.0](https://github.com/authgear/authgear-sdk-js/compare/v7.1.0...v7.2.0) (2026-12-03)
