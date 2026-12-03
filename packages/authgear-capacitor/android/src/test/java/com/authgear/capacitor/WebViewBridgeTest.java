@@ -104,6 +104,37 @@ public class WebViewBridgeTest {
     }
 
     @Test
+    public void parseOriginKeepsOnlySchemeAndAuthority() {
+        assertEquals("https://auth.example.com:8443", WebViewBridge.parseOrigin("https://auth.example.com:8443/login?a=b#c").toString());
+        assertEquals("https://auth.example.com", WebViewBridge.parseOrigin("https://auth.example.com?a=b").toString());
+        assertEquals("https://auth.example.com", WebViewBridge.parseOrigin("https://auth.example.com").toString());
+    }
+
+    @Test
+    public void parseOriginAllowsCharactersThatBrowsersLeaveInURLs() {
+        assertEquals("https://auth.example.com", WebViewBridge.parseOrigin("https://auth.example.com/p^q?x=a|b&y={c}#d|e").toString());
+    }
+
+    @Test
+    public void parseOriginInvalid() {
+        assertNull(WebViewBridge.parseOrigin(null));
+        assertNull(WebViewBridge.parseOrigin("auth.example.com"));
+        assertNull(WebViewBridge.parseOrigin("https://auth|example.com/login"));
+    }
+
+    @Test
+    public void isSameOriginWithCharactersThatBrowsersLeaveInURLs() {
+        assertTrue(WebViewBridge.isSameOrigin("https://auth.example.com/login?x=a|b", "https://auth.example.com"));
+        assertFalse(WebViewBridge.isSameOrigin("https://other.example.com/login?x=a|b", "https://auth.example.com"));
+        assertFalse(WebViewBridge.isSameOrigin(null, "https://auth.example.com"));
+    }
+
+    @Test
+    public void isBridgeAllowedOriginWithCharactersThatBrowsersLeaveInURLs() {
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("https://ui.example.com/login?x=a|b"));
+    }
+
+    @Test
     public void credentialManagerRequestJsonKeepsOnlyTheSpecFields() throws Exception {
         JSONObject publicKey = new JSONObject(
                 "{\"challenge\":\"c\",\"rpId\":\"auth.example.com\",\"userVerification\":\"preferred\"," +
