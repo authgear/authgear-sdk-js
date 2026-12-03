@@ -1,5 +1,5 @@
 PODS:
-  - AuthgearCapacitor (7.1.0):
+  - AuthgearCapacitor (7.2.0):
     - Capacitor
   - Capacitor (7.6.9):
     - CapacitorCordova
@@ -39,7 +39,7 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/status-bar"
 
 SPEC CHECKSUMS:
-  AuthgearCapacitor: 82938ec4704985fec619c1d55e53af9614ac7f19
+  AuthgearCapacitor: 4e5d3a1e3ce41453439b341c923f36872339a59f
   Capacitor: 46067d1c8df89760dbed78780d436327d588c726
   CapacitorApp: f01a913211780e0718dae9750442c3e23f96e106
   CapacitorCordova: 2080fc0d6bfbc9dcc0e6d88e77fa624190d343ca

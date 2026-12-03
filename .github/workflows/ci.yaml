@@ -36,16 +36,19 @@ jobs:
         bundler-cache: true
     - run: node --version
     - run: npm --version
+    # The vulnerability audits do not run on tags, so that a newly published
+    # advisory cannot block a release. They still run on every branch and pull request.
     - run: make ruby-audit
+      if: ${{ github.ref_type != 'tag' }}
     - run: sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
     - run: npm ci
     - run: npm ci
       working-directory: ./website
     - run: npm audit --audit-level=critical
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && github.ref_type != 'tag' }}
     - run: npm audit --audit-level=critical
       working-directory: ./website
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && github.ref_type != 'tag' }}
     - run: npm run check-tidy
       if: ${{ !cancelled() }}
     - run: npm run format
