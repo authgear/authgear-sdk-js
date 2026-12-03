@@ -29,6 +29,9 @@
   "//": "See https://github.com/yahoo/serialize-javascript/releases/tag/v7.0.0",
   "//": "Override tinypool to v2 and cssnano to v7 (Docusaurus 3.10.2 pins v1/v6).",
   "//": "Both majors only drop old Node versions, see tinypool v2.0.0 and cssnano 7.0.0 release notes.",
+  "//": "Override websocket-driver to 0.8.2, the first version without GHSA-v36f-rjg3-3v46 and 5 other advisories.",
+  "//": "sockjs 0.3.24 (the latest, used by webpack-dev-server) still pins ^0.7.4.",
+  "//": "0.8 is compatible here: faye-websocket 0.11 only calls http(), isWebSocket() and validateOptions() with maxLength/protocols, which 0.8 keeps; 0.8 only turns off the pre-RFC 6455 drafts 75/76 by default.",
   "overrides": {
     "minimatch": "^3.1.5",
     "uuid": "^11.1.1",
@@ -43,6 +46,9 @@
       "serialize-javascript": "^7.0.4"
     },
     "qs": "^6.16.0",
+    "sockjs": {
+      "websocket-driver": "0.8.2"
+    },
     "@docusaurus/core": {
       "tinypool": "^2.1.2"
     },
