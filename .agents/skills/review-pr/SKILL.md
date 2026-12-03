@@ -65,6 +65,7 @@ When a finding could be two of these, file it under the more user-facing one (Bu
    - Divergent copies across packages: types or native code duplicated between React Native and Capacitor that the diff updated in one place only.
    - Logic added to a platform container that belongs in `@authgear/core` because every platform needs it.
    - Comments that restate the code or run longer than the code they introduce.
+   - Integration code changed without a test (AGENTS.md, "Unit tests for integration code"): a new or changed authorization URL parameter, request body, redirect parsing, bridge message or JS↔native payload with no test in the diff that asserts the exact wire format. Check that the test asserts the whole decoded query, body or payload, not only the new key, that it decodes as the other side does, and that it would fail without the change (revert the source hunk, run `npx jest <path> -t '<name>'`, restore).
 
    Before filing anything here, ask what an app developer or end user would see. If there is a symptom, it is not code quality.
 

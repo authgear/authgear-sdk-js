@@ -22,7 +22,7 @@ This repository is the Authgear JavaScript SDKs (`@authgear/web`, `@authgear/rea
 ## Commands
 
 - `npm ci` at the root installs every package. `website/` and each `example/*` have their own `npm ci`.
-- `npm run typecheck`, `npm run lint` and `npm run test` are the main checks; `npx jest <path>` runs a subset of the tests.
+- `npm run typecheck`, `npm run lint` and `npm run test` are the main checks. Tests are `*.test.ts` files next to the source they test; `npx jest <path>` runs one file or directory, and `npx jest <path> -t '<name>'` runs the tests whose name matches.
 - `npm run format` rewrites files and exits 0 even when it changed something, so follow it with `git diff --exit-code`.
 - `npm run build` bundles the packages and generates their type declarations; it fails on any API Extractor warning.
 - `npm run verify` builds and tests the Capacitor plugin natively; it needs Xcode and an Android SDK.
@@ -36,13 +36,24 @@ This repository is the Authgear JavaScript SDKs (`@authgear/web`, `@authgear/rea
 - Prefer existing local patterns over inventing new ones. The platform packages are deliberately parallel; copy the shape of the sibling implementation.
 - Keep comments short. Explain *why*, not *what*, and match the comment density of the surrounding file. Rationale belongs in the commit message, not in a paragraph-long comment.
 - Reuse skills for repeatable workflows.
+- Run the tests after every change to the SDK or its tests, starting with the narrowest file (`npx jest <path>`).
 - If you change code, run the narrowest relevant check first (`npm run typecheck`, `npx jest <path>`), then broaden only if the change crosses package boundaries. A change is done only when every check in `.github/workflows/*` that the change affects passes locally.
 - Never silently drop an error. Pick one on purpose:
   - **The call should fail:** rethrow (or reject).
   - **The call should carry on:** do it knowingly, only where failure is expected and harmless (e.g. storage that can throw in private browsing), with a comment saying why. Do not add an empty `catch {}`; do not rely on lint to catch one.
   - **An error is expected:** match that one error and rethrow the rest.
   Await or explicitly handle every promise.
-- Never hard-code a literal that an exported enum already defines: `PromptOption.Login`, not `"login"`. Before writing a scope list, use or extend the existing scope helpers in `@authgear/core` instead of copying `["openid", ...]` again.
+- Never hard-code a literal that an exported enum already defines: `PromptOption.Login`, not `"login"`. Before writing a scope list, use or extend the existing scope helpers in `@authgear/core` instead of copying `["openid", ...]` again. Tests are the exception: expected wire values are written out (see below).
+
+### Unit tests for integration code
+
+Integration code is whatever builds or reads what crosses a boundary: the authorization URL, token and other request bodies sent to the server, responses and redirect URLs read back, bridge messages exchanged with AuthUI, and the payloads passed between JS and native code (the React Native and Capacitor bridges). A mistake there compiles, passes review and only shows when the server or the other side disagrees, so it gets a unit test.
+
+- **When you add or change an option, a parameter or a message, add or update a test that pins the exact wire format.** Set the option and assert the whole query, body or payload the other side receives (`toEqual` on the decoded object), not just that the new key is present, so an extra or dropped key fails too.
+- **Read it the way the other side reads it.** Decode with the server's rules (in a query, `+` is a space, then percent-decoding, as in Go's `url.ParseQuery`), and use values with `+`, `&`, `=`, `%`, `#`, spaces and non-ASCII where a value comes from the app or the user.
+- **Test the pure function, not the network.** Build the request in a pure `@internal` function and test that. If the code you change mixes building a request with fetching, storage or a native call, split out the building part first, keeping the public API unchanged; don't add fakes for `fetch`, storage or native modules.
+- **Take the expected values from the spec.** Copy parameter names and values from the server spec (`docs/specs/` in authgear-server, or its code where the spec is silent) into the test rather than from the SDK constant or helper under test, so a typo in the SDK fails the test.
+- **A known bug stays visible.** If a test exposes a bug you are not fixing in the same change, keep the correct assertion in `it.failing(...)` with a `// Known bug: ...` comment, and mention it in the PR. When the bug is fixed, the test fails and must become a plain `it`.
 
 ### SDK rules
 
@@ -81,6 +92,7 @@ All packages share one version. Follow README.md "Releasing" and `write-changelo
 
 - Consumer-visible change: `CHANGELOG.md` has a bullet under `## Unreleased` (`write-changelog`).
 - TypeScript changes: `npm run typecheck`, `npm run lint`, `npx jest <touched dir>`; then `npm run build` if exports or types changed.
+- Integration code changes: a test in the same diff that fails without the change (see "Unit tests for integration code").
 - Native changes: `npm run verify` for Capacitor; for React Native, build the example app. State plainly which platforms you could not build.
 - Public API change: update the example apps that call it and the other platform containers.
 - Run what `.github/workflows/*` runs for what you touched. If a command cannot run locally (no simulator, SDK or credentials), say so instead of claiming it passed.
