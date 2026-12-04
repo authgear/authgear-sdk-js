@@ -17,6 +17,7 @@
 - **react-native, capacitor:** On Android, the WebView bridge no longer drops its reply when the page's URL has a character such as `|` in its path, query or fragment. Before, the page waited for the reply forever.
 - **react-native, capacitor:** On Android, when a navigation cancels a pending passkey request, the bridge replies with the error `cancelled`, as on iOS. Before, it did not reply.
 - **capacitor:** On Android 16 and later, in apps that target SDK 36, the back gesture in `WebKitWebViewUIImplementation` goes back one page instead of cancelling authentication.
+- **react-native, capacitor:** `open()` and `openURL()` asked the server for an authorization code, which replaced the code verifier of a login started earlier. They now ask for no code, as on web and in the native SDKs.
 
 <a name="v7.2.0"></a>
 ## [v7.2.0](https://github.com/authgear/authgear-sdk-js/compare/v7.1.0...v7.2.0) (2026-12-03)
