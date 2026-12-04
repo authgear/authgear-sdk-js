@@ -822,7 +822,8 @@ export class CapacitorContainer {
     const { scopes, ...rest } = options;
     const oidcRequest: _OIDCAuthenticationRequest = {
       ...rest,
-      responseType: "code",
+      // openURL asks for "none": opening a settings page must not issue a code.
+      responseType: rest.responseType ?? "code",
       scope: this.baseContainer.getAuthenticateScopes({
         requestOfflineAccess: true,
         additionalScopes: scopes,

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **react-native, capacitor:** `open()` and `openURL()` asked the server for an authorization code, which replaced the code verifier of a login started earlier. They now ask for no code, as on web and in the native SDKs.
+
 <a name="v7.3.0"></a>
 ## [v7.3.0](https://github.com/authgear/authgear-sdk-js/compare/v7.2.0...v7.3.0) (2026-12-22)
 

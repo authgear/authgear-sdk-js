@@ -95,10 +95,7 @@ describe("WebContainer.makeAuthorizeURL", () => {
     });
   });
 
-  // Known bug: `options.responseType ?? this.sessionType === "cookie" ? ...`
-  // parses as `(options.responseType ?? ...) ? "none" : "code"`, so any
-  // responseType given by the caller becomes "none".
-  it.failing("keeps the response type given by the caller", async () => {
+  it("keeps the response type given by the caller", async () => {
     const url = await makeContainer("refresh_token").makeAuthorizeURL({
       redirectURI: "https://example.com/after-authentication",
       responseType: "code",
