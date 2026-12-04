@@ -985,7 +985,7 @@ export class WebContainer {
   async authorizeEndpoint(options: AuthenticateOptions): Promise<string> {
     // Use shared session cookie by default for first-party web apps.
     const responseType =
-      options.responseType ?? this.sessionType === "cookie" ? "none" : "code";
+      options.responseType ?? (this.sessionType === "cookie" ? "none" : "code");
     const { scopes, ...rest } = options;
     const scope = this.baseContainer.getAuthenticateScopes({
       requestOfflineAccess: this.sessionType === "refresh_token",
