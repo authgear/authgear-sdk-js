@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- **web, react-native, capacitor:** `authgear.authflow` runs an Authentication Flow with your own UI instead of AuthUI. It needs a server that supports `POST /oauth2/par` and a first-party client. On web it also needs `sessionType: "refresh_token"` and CORS to allow your origin: list it in the project's `http.allowed_origins`, or use it in a redirect URI of one of the project's clients.
+  - `login()`, `signup()`, `signupLogin()`, `reauth()`, `promote()` (not on capacitor), `accountRecovery()` and `accountRecoveryWithLink()` start a flow
+  - `AuthflowState.input()`, `batchInput()`, `refresh()` and `serialize()`, and `Authflow.restore()`
+  - `finishLogin()`, `finishSignup()`, `finishSignupLogin()`, `finishPromote()` and `finishReauth()` exchange the code of an `AuthflowFinishedState` for a session
+
 ### Fixed
 
 - **react-native, capacitor:** `open()` and `openURL()` asked the server for an authorization code, which replaced the code verifier of a login started earlier. They now ask for no code, as on web and in the native SDKs.

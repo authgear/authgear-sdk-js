@@ -5,6 +5,8 @@ import {
   type TokenStorage,
   type UserInfo,
   AuthgearError,
+  Authflow,
+  _ContainerAuthflowDelegate,
   CancelError,
   OAuthError,
   SessionState,
@@ -268,6 +270,13 @@ export class CapacitorContainer {
     return this.baseContainer.accessToken;
   }
 
+  /**
+   * Runs an Authentication Flow with your own UI instead of AuthUI.
+   *
+   * @public
+   */
+  readonly authflow: Authflow;
+
   constructor(options?: ContainerOptions) {
     const o = {
       ...options,
@@ -302,6 +311,23 @@ export class CapacitorContainer {
     this.tokenStorage = new PersistentTokenStorage();
     this.sharedStorage = sharedStorage;
     this.uiImplementation = new DeviceBrowserUIImplementation();
+
+    this.authflow = new Authflow(
+      new _ContainerAuthflowDelegate(this.baseContainer, {
+        platform: () => getPlatform(),
+        computeDPoPJKT: async () => this.dpopProvider.computeJKT(),
+        makeAnonymousPromotionLoginHint: async () => {
+          throw new AuthgearError(
+            "Anonymous users are not supported by @authgear/capacitor."
+          );
+        },
+        tokenRequestExtras: async () => ({
+          x_device_info: await getXDeviceInfo(),
+        }),
+        didAuthenticate: async () => this.disableBiometric(),
+        didPromote: async () => {},
+      })
+    );
   }
 
   /**
