@@ -1,5 +1,6 @@
 import { AuthgearError } from "../error";
 import { type _AuthflowStateContext } from "./context";
+import { FakeDelegate } from "./test_support";
 import { _authflowDecodeDate } from "./json";
 import { _decodeAuthflowResult, _decodeAuthflowState } from "./decoder";
 import {
@@ -11,7 +12,7 @@ import { type AuthflowData } from "./types";
 
 function context(createdFlowType = "login"): _AuthflowStateContext {
   return {
-    delegate: { name: "default" },
+    delegate: new FakeDelegate(),
     createdFlowType,
     codeVerifier: createdFlowType === "account_recovery" ? undefined : "v",
   };

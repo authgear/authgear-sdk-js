@@ -1,4 +1,5 @@
 import { AuthflowInvalidSerializedStateError } from "../error";
+import { FakeDelegate } from "./test_support";
 import { _decodeAuthflowResult, _decodeAuthflowState } from "./decoder";
 import {
   _parseSerializedAuthflowState,
@@ -32,7 +33,7 @@ function roundTrip(resultJson: string, flowType: string): AuthflowState {
     flowType === "account_recovery" ? undefined : "verifier"
   );
   return _decodeAuthflowState(saved.result, {
-    delegate: { name: "container" },
+    delegate: Object.assign(new FakeDelegate(), { name: "container" }),
     createdFlowType: flowType,
     codeVerifier: saved.codeVerifier,
   });
