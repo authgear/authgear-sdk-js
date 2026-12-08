@@ -11,6 +11,7 @@ import authgear, {
   IdentityType,
   OAuthError,
 } from "@authgear/web";
+import { NativeAuthPage } from "./nativeauth/NativeAuthPage";
 import "./App.css";
 
 type SessionType = NonNullable<ConfigureOptions["sessionType"]>;
@@ -154,6 +155,8 @@ function Root() {
 
   const [error, setError] = useState<unknown>(null);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
+  const [isConfigured, setIsConfigured] = useState(false);
+  const [isNativeAuthOpen, setIsNativeAuthOpen] = useState(false);
   const [sessionState, setSessionState] = useState<SessionState | null>(
     authgear.sessionState
   );
@@ -189,6 +192,7 @@ function Root() {
         })
         .then(
           () => {
+            setIsConfigured(true);
             authgear.fetchUserInfo().then(
               (userInfo) => {
                 setUserInfo(userInfo);
@@ -593,6 +597,23 @@ function Root() {
     []
   );
 
+  if (isNativeAuthOpen) {
+    return (
+      <NativeAuthPage
+        authgear={authgear}
+        authenticated={
+          sessionState === SessionState.Authenticated || userInfo != null
+        }
+        anonymous={userInfo?.isAnonymous === true}
+        onAuthenticated={(info) => {
+          setUserInfo(info);
+          setSessionState(authgear.sessionState);
+        }}
+        onClose={() => setIsNativeAuthOpen(false)}
+      />
+    );
+  }
+
   return (
     <div>
       <p>
@@ -685,6 +706,17 @@ function Root() {
       <button className="button" type="button" onClick={onClickConfigure}>
         Configure
       </button>
+      <button
+        className="button"
+        type="button"
+        disabled={!isConfigured || sessionType !== "refresh_token"}
+        onClick={() => setIsNativeAuthOpen(true)}
+      >
+        Authenticate Natively
+      </button>
+      {sessionType !== "refresh_token" ? (
+        <p>Authenticate Natively needs sessionType refresh_token</p>
+      ) : null}
       <p>
         After that, click one of the following buttons to try different
         features.
