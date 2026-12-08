@@ -134,7 +134,7 @@ async function listen(
     if (r.kind === "lost") {
       return { state: current, approved: false };
     }
-    // Any other message is ignored, and does not restart the wait for the next poll.
+    // Any other message is ignored. It restarts the wait for the next poll, which is harmless: the server sends only refresh.
     if (r.kind === "message" && !_isAuthflowRefreshEvent(r.text)) {
       continue;
     }
