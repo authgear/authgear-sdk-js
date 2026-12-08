@@ -24,6 +24,83 @@ export function _removeTrailingSlash(s: string): string {
 }
 
 /**
+ * The `result` of a response of the API, or the error it carries.
+ */
+async function readAPIResult(response: Response): Promise<any> {
+  let jsonBody;
+  try {
+    jsonBody = await response.json();
+  } catch {
+    if (response.status < 200 || response.status >= 300) {
+      throw new ServerError(
+        "unexpected status code",
+        "InternalError",
+        "UnexpectedError",
+        {
+          status_code: response.status,
+        }
+      );
+    } else {
+      throw new ServerError(
+        "failed to decode response JSON",
+        "InternalError",
+        "UnexpectedError"
+      );
+    }
+  }
+
+  if (jsonBody["result"]) {
+    return jsonBody["result"];
+  } else if (jsonBody["error"]) {
+    throw _decodeError(jsonBody["error"]);
+  }
+
+  throw _decodeError(undefined);
+}
+
+/**
+ * The form body of a token request. It leaves out every empty value, so a code
+ * exchanged for an Authentication Flow, which has no `redirect_uri`, sends none.
+ *
+ * @internal
+ */
+export function _oidcTokenRequestBody(req: _OIDCTokenRequest): string {
+  const query = new URLSearchParams();
+  query.append("grant_type", req.grant_type);
+  query.append("client_id", req.client_id);
+  const appendKeyAsString = (key: keyof _OIDCTokenRequest) => {
+    const value = req[key];
+    if (value) {
+      if (typeof value !== "string") {
+        throw new Error("value is not a string");
+      }
+      query.append(key, value);
+    }
+  };
+  for (const k of [
+    "code",
+    "redirect_uri",
+    "code_verifier",
+    "refresh_token",
+    "jwt",
+    "x_device_info",
+    "requested_token_type",
+    "subject_token",
+    "subject_token_type",
+    "actor_token",
+    "actor_token_type",
+    "audience",
+    "resource",
+  ] as (keyof _OIDCTokenRequest)[]) {
+    appendKeyAsString(k);
+  }
+  if (req.scope != null) {
+    query.append("scope", req.scope.join(" "));
+  }
+  return query.toString();
+}
+
+/**
  * @internal
  */
 export class _BaseAPIClient {
@@ -174,35 +251,7 @@ export class _BaseAPIClient {
       body: body,
     });
 
-    let jsonBody;
-    try {
-      jsonBody = await response.json();
-    } catch {
-      if (response.status < 200 || response.status >= 300) {
-        throw new ServerError(
-          "unexpected status code",
-          "InternalError",
-          "UnexpectedError",
-          {
-            status_code: response.status,
-          }
-        );
-      } else {
-        throw new ServerError(
-          "failed to decode response JSON",
-          "InternalError",
-          "UnexpectedError"
-        );
-      }
-    }
-
-    if (jsonBody["result"]) {
-      return jsonBody["result"];
-    } else if (jsonBody["error"]) {
-      throw _decodeError(jsonBody["error"]);
-    }
-
-    throw _decodeError(undefined);
+    return readAPIResult(response);
   }
 
   protected async _post(
@@ -272,38 +321,6 @@ export class _BaseAPIClient {
 
   async _oidcTokenRequest(req: _OIDCTokenRequest): Promise<_OIDCTokenResponse> {
     const config = await this._fetchOIDCConfiguration();
-    const query = new URLSearchParams();
-    query.append("grant_type", req.grant_type);
-    query.append("client_id", req.client_id);
-    const appendKeyAsString = (key: keyof _OIDCTokenRequest) => {
-      const value = req[key];
-      if (value) {
-        if (typeof value !== "string") {
-          throw new Error("value is not a string");
-        }
-        query.append(key, value);
-      }
-    };
-    for (const k of [
-      "code",
-      "redirect_uri",
-      "code_verifier",
-      "refresh_token",
-      "jwt",
-      "x_device_info",
-      "requested_token_type",
-      "subject_token",
-      "subject_token_type",
-      "actor_token",
-      "actor_token_type",
-      "audience",
-      "resource",
-    ] as (keyof _OIDCTokenRequest)[]) {
-      appendKeyAsString(k);
-    }
-    if (req.scope != null) {
-      query.append("scope", req.scope.join(" "));
-    }
     const headers: Record<string, string> = {
       "content-type": "application/x-www-form-urlencoded",
     };
@@ -317,7 +334,7 @@ export class _BaseAPIClient {
     return this._fetchOIDCJSON(config.token_endpoint, {
       method: "POST",
       headers,
-      body: query.toString(),
+      body: _oidcTokenRequestBody(req),
       mode: "cors",
       credentials,
     });

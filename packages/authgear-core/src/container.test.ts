@@ -518,3 +518,29 @@ describe("_buildAuthorizationURL", () => {
     expect(query).not.toHaveProperty("x_settings_action_query");
   });
 });
+
+describe("getReauthenticateScopes", () => {
+  const container = new _BaseContainer({ name: "test" }, {} as any, {} as any);
+
+  it("never asks for offline_access or the device_sso scopes", () => {
+    container.preAuthenticatedURLEnabled = true;
+    expect(container.getReauthenticateScopes()).toEqual([
+      "openid",
+      "https://authgear.com/scopes/full-access",
+    ]);
+  });
+
+  it("merges additional scopes after the scopes required by the SDK, without repeating one", () => {
+    expect(
+      container.getReauthenticateScopes([
+        "https://api.example.com/read",
+        "openid",
+        "https://api.example.com/read",
+      ])
+    ).toEqual([
+      "openid",
+      "https://authgear.com/scopes/full-access",
+      "https://api.example.com/read",
+    ]);
+  });
+});
