@@ -4,7 +4,7 @@ Example app of ionic app using capacitor.
 
 ## Project config
 
-We need the following redirect uris to work:
+Add these redirect URIs to the client application in the portal:
 
 ```
 http://localhost:8100/reauth-redirect
@@ -13,6 +13,15 @@ com.authgear.exampleapp.capacitor://host/path
 https://localhost
 capacitor://localhost
 ```
+
+`https://localhost` (Android) and `capacitor://localhost` (iOS) are the
+origins of the app's WebView. Authgear derives the allowed CORS origins from
+the redirect URIs, so without them the token exchange fails with
+"Failed to fetch".
+
+The "Pre Authenticated URL" button also needs the client to allow it. In the
+portal, open Advanced > Edit Config and set
+`x_pre_authenticated_url_enabled: true` on the client.
 
 ## Run the app
 
@@ -23,7 +32,7 @@ npm i
 npm run build
 ```
 
-Then, in this directory, run the exmaple app.
+Then, in this directory, run the example app.
 
 ```sh
 cd example/capacitor
