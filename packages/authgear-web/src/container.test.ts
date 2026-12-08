@@ -1,4 +1,4 @@
-/* global jest */
+/* global jest, beforeEach, afterEach, globalThis */
 import {
   _BaseContainer,
   _BaseAPIClient,
@@ -102,5 +102,82 @@ describe("WebContainer.makeAuthorizeURL", () => {
     });
 
     expect(serverQuery(url)["response_type"]).toEqual("code");
+  });
+});
+
+describe("WebContainer.authflow", () => {
+  // The constructor reads window.fetch and the code verifier reads window.crypto, so the test gives it those. A request
+  // made by mistake fails the test, because a flow must stop before it sends one.
+  beforeEach(() => {
+    (globalThis as any).window = {
+      fetch: () => {
+        throw new Error("no request is expected");
+      },
+      crypto: (globalThis as any).crypto,
+    };
+  });
+
+  afterEach(() => {
+    delete (globalThis as any).window;
+  });
+
+  it("refuses the flows that issue tokens with sessionType cookie, before any request", async () => {
+    const container = new WebContainer();
+    container.clientID = "client-id";
+    container.sessionType = "cookie";
+    const message =
+      'The Authflow API needs sessionType: "refresh_token". A flow creates no cookie session.';
+    await expect(container.authflow.login()).rejects.toThrow(message);
+    await expect(container.authflow.promote()).rejects.toThrow(message);
+    await expect(container.authflow.reauth()).rejects.toThrow(message);
+  });
+
+  it("promote needs a refresh token, which proves the anonymous user", async () => {
+    const container = new WebContainer();
+    container.clientID = "client-id";
+    jest
+      .spyOn(container.tokenStorage, "getRefreshToken")
+      .mockResolvedValue(null);
+    await expect(container.authflow.promote()).rejects.toThrow(
+      "promote() needs an anonymous user on this device."
+    );
+  });
+
+  it("promote sends the promotion code of the anonymous session as login_hint", async () => {
+    const container = new WebContainer();
+    container.clientID = "client-id";
+    jest
+      .spyOn(container.tokenStorage, "getRefreshToken")
+      .mockResolvedValue("refresh-token");
+    const promotionCode = jest
+      .spyOn(container.baseContainer.apiClient, "anonymousUserPromotionCode")
+      .mockResolvedValue({
+        promotion_code: "a+b",
+        expire_at: "2026-12-08T00:00:00Z",
+      });
+    let body = "";
+    jest
+      .spyOn(container.baseContainer.apiClient, "_pushedAuthorizationRequest")
+      .mockImplementation(async (b: string) => {
+        body = b;
+        throw new Error("stop after the PAR body");
+      });
+    await expect(container.authflow.promote()).rejects.toThrow(
+      "stop after the PAR body"
+    );
+    expect(promotionCode).toHaveBeenCalledWith(
+      "refresh_token",
+      "refresh-token"
+    );
+    const query = body
+      .split("&")
+      .map((pair) => pair.split("="))
+      .map(([k, v]) => [k, decodeURIComponent(v.replace(/\+/g, " "))]);
+    expect(query.filter(([k]) => k === "login_hint")).toEqual([
+      [
+        "login_hint",
+        "https://authgear.com/login_hint?type=anonymous&promotion_code=a%2Bb",
+      ],
+    ]);
   });
 });
