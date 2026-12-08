@@ -54,6 +54,7 @@ When a finding could be two of these, file it under the more user-facing one (Bu
    - TSDoc release tags: a new export without `@public`/`@internal`, or an `_`-prefixed internal helper tagged `@public`.
    - Native bridge contract: methods added/changed in the React Native codegen spec or the Capacitor plugin interface (cross-check under Bugs).
    - Wire format: new or changed authorization URL parameters, token request fields, or bridge message types. These must match the server's spec (`docs/specs/` in authgear-server); a name that differs from the spec is a Bug.
+   - Spec names: a public method or type name, signature, default, error or behaviour that differs from the spec (`docs/specs/` in authgear-server), or a name that differs from the sibling SDKs' for the same thing, without a deviation the user approved and the PR states, is a Bug.
    - CHANGELOG: every consumer-visible change needs a bullet under `## Unreleased` in `CHANGELOG.md`, in this PR, following the `write-changelog` skill (scope prefix, category, `### Breaking` with a migration note for breaking changes, one line per bullet). A missing, misfiled, hard-wrapped or inaccurate entry is a finding under this heading.
    - Cross-SDK parity: if the diff changes a feature shared with authgear-sdk-ios, authgear-sdk-android or authgear-sdk-flutter (WebView bridge, biometrics, DPoP, pre-authenticated URL, authenticate/settings options), note whether the sibling SDKs already behave this way or need a follow-up.
 
