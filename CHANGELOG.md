@@ -1,5 +1,30 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **react-native, capacitor:** `bridgeAllowedOrigins` in
+  `WebKitWebViewUIImplementationOptions`: URLs whose origins may use the bridge
+  besides the endpoint's, such as a Custom UI's URL. A URL is ignored unless
+  its scheme is `https`, or it is `http` with the host `localhost`. A listed
+  page can show the passkey sheet in the app, so list only origins you control.
+
+### Changed
+
+- **react-native:** The default Android `minSdkVersion` of the library is now
+  23, up from 16, because `androidx.credentials:credentials` 1.5.0 requires 21
+  or higher. Apps that set `minSdkVersion` themselves are not affected.
+
+### Fixed
+
+- **react-native, capacitor:** On Android, the WebView bridge no longer drops
+  its reply when the page's URL has a character such as `|` in its path, query
+  or fragment. Before, the page waited for the reply forever.
+- **react-native, capacitor:** On Android, when a navigation cancels a pending
+  passkey request, the bridge replies with the error `cancelled`, as on iOS.
+  Before, it did not reply.
+
 <a name="v7.2.0"></a>
 ## [v7.2.0](https://github.com/authgear/authgear-sdk-js/compare/v7.1.0...v7.2.0) (2026-12-03)
 

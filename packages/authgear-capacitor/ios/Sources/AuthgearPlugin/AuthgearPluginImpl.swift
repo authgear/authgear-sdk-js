@@ -225,10 +225,16 @@ import Capacitor
         navigationBarBackgroundColorString: String?,
         navigationBarButtonTintColorString: String?,
         isInspectable: Bool?,
+        bridgeAllowedOrigins: [URL],
         completion: @escaping (String?, Error?) -> Void
     ) {
         var controller: AGWKWebViewController?
-        controller = AGWKWebViewController(url: url, redirectURI: redirectURI, isInspectable: isInspectable ?? false) { result, error in
+        controller = AGWKWebViewController(
+            url: url,
+            redirectURI: redirectURI,
+            isInspectable: isInspectable ?? false,
+            bridgeAllowedOrigins: bridgeAllowedOrigins
+        ) { result, error in
             self.agWKWebViewControllerHandles.removeValue(forKey: controller!)
             if let error = error {
                 let nsError = error as NSError

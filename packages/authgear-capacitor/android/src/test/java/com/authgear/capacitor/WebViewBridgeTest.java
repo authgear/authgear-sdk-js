@@ -49,6 +49,28 @@ public class WebViewBridgeTest {
     }
 
     @Test
+    public void bridgeAllowedOriginAllowsHttps() {
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("https://ui.example.com"));
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("https://ui.example.com:8443/login?x=1"));
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("HTTPS://UI.EXAMPLE.COM"));
+    }
+
+    @Test
+    public void bridgeAllowedOriginAllowsHttpOnlyForLocalhost() {
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("http://localhost:8300/login"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("http://ui.example.com"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("http://127.0.0.1:8300"));
+    }
+
+    @Test
+    public void bridgeAllowedOriginRejectsOtherURLs() {
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("myapp://host"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("ui.example.com"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("https://"));
+        assertFalse(WebViewBridge.isBridgeAllowedOrigin("https://bad host"));
+    }
+
+    @Test
     public void allowedOriginRuleWithoutPort() throws Exception {
         assertEquals("https://auth.example.com", WebViewBridge.allowedOriginRule(new URI("https://auth.example.com")));
     }
@@ -79,6 +101,37 @@ public class WebViewBridgeTest {
         // java.net.URI has no host for a hostname with "_".
         assertNull(WebViewBridge.allowedOriginRule(new URI("https://my_app.example.com")));
         assertNull(WebViewBridge.allowedOriginRule(new URI("auth.example.com")));
+    }
+
+    @Test
+    public void parseOriginKeepsOnlySchemeAndAuthority() {
+        assertEquals("https://auth.example.com:8443", WebViewBridge.parseOrigin("https://auth.example.com:8443/login?a=b#c").toString());
+        assertEquals("https://auth.example.com", WebViewBridge.parseOrigin("https://auth.example.com?a=b").toString());
+        assertEquals("https://auth.example.com", WebViewBridge.parseOrigin("https://auth.example.com").toString());
+    }
+
+    @Test
+    public void parseOriginAllowsCharactersThatBrowsersLeaveInURLs() {
+        assertEquals("https://auth.example.com", WebViewBridge.parseOrigin("https://auth.example.com/p^q?x=a|b&y={c}#d|e").toString());
+    }
+
+    @Test
+    public void parseOriginInvalid() {
+        assertNull(WebViewBridge.parseOrigin(null));
+        assertNull(WebViewBridge.parseOrigin("auth.example.com"));
+        assertNull(WebViewBridge.parseOrigin("https://auth|example.com/login"));
+    }
+
+    @Test
+    public void isSameOriginWithCharactersThatBrowsersLeaveInURLs() {
+        assertTrue(WebViewBridge.isSameOrigin("https://auth.example.com/login?x=a|b", "https://auth.example.com"));
+        assertFalse(WebViewBridge.isSameOrigin("https://other.example.com/login?x=a|b", "https://auth.example.com"));
+        assertFalse(WebViewBridge.isSameOrigin(null, "https://auth.example.com"));
+    }
+
+    @Test
+    public void isBridgeAllowedOriginWithCharactersThatBrowsersLeaveInURLs() {
+        assertTrue(WebViewBridge.isBridgeAllowedOrigin("https://ui.example.com/login?x=a|b"));
     }
 
     @Test

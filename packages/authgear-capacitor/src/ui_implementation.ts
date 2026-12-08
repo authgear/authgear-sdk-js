@@ -83,6 +83,14 @@ export interface WebKitWebViewUIImplementationOptionsAndroid {
 export interface WebKitWebViewUIImplementationOptions {
   ios?: WebKitWebViewUIImplementationOptionsIOS;
   android?: WebKitWebViewUIImplementationOptionsAndroid;
+  /**
+   * URLs whose origins may use `authgearBridge` besides the origin of the endpoint,
+   * such as the URL of a Custom UI. Only the scheme, host and port of each URL are used.
+   * A URL is ignored unless its scheme is `https`, or it is `http` with the host `localhost`.
+   *
+   * A listed page can show the passkey sheet in the app, so list only origins you control.
+   */
+  bridgeAllowedOrigins?: string[];
 }
 
 /**
@@ -114,6 +122,7 @@ export class WebKitWebViewUIImplementation implements UIImplementation {
       actionBarButtonTintColor:
         this.options?.android?.actionBarButtonTintColor?.toString(16),
       iosIsInspectable: this.options?.ios?.isInspectable,
+      bridgeAllowedOrigins: this.options?.bridgeAllowedOrigins ?? [],
     });
   }
 }
