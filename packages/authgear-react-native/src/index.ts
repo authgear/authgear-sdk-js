@@ -13,6 +13,8 @@ import {
   SessionState,
   SessionStateChangeReason,
   AuthgearError,
+  Authflow,
+  _ContainerAuthflowDelegate,
   CancelError,
   Page,
   PromptOption,
@@ -278,6 +280,13 @@ export class ReactNativeContainer {
     this.baseContainer.accessToken = accessToken;
   }
 
+  /**
+   * Runs an Authentication Flow with your own UI instead of AuthUI.
+   *
+   * @public
+   */
+  readonly authflow: Authflow;
+
   constructor(options?: ContainerOptions) {
     const o = {
       ...options,
@@ -312,6 +321,20 @@ export class ReactNativeContainer {
     this.tokenStorage = new PersistentTokenStorage();
     this.sharedStorage = sharedStorage;
     this.uiImplementation = new DeviceBrowserUIImplementation();
+
+    this.authflow = new Authflow(
+      new _ContainerAuthflowDelegate(this.baseContainer, {
+        platform: () => Platform.OS,
+        computeDPoPJKT: async () => this.dpopProvider.computeJKT(),
+        makeAnonymousPromotionLoginHint: async () =>
+          this._makeAnonymousPromotionLoginHint(),
+        tokenRequestExtras: async () => ({
+          x_device_info: await getXDeviceInfo(),
+        }),
+        didAuthenticate: async () => this.disableBiometric(),
+        didPromote: async () => this.storage.delAnonymousKeyID(this.name),
+      })
+    );
   }
 
   /**
