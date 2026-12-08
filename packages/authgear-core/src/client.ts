@@ -25,8 +25,10 @@ export function _removeTrailingSlash(s: string): string {
 
 /**
  * The `result` of a response of the API, or the error it carries.
+ *
+ * @internal
  */
-async function readAPIResult(response: Response): Promise<any> {
+export async function _readAPIResult(response: Response): Promise<any> {
   let jsonBody;
   try {
     jsonBody = await response.json();
@@ -49,10 +51,12 @@ async function readAPIResult(response: Response): Promise<any> {
     }
   }
 
-  if (jsonBody["result"]) {
-    return jsonBody["result"];
-  } else if (jsonBody["error"]) {
+  // An error response of the Authentication Flow API carries the current state as `result` too.
+  // The error decides.
+  if (jsonBody["error"]) {
     throw _decodeError(jsonBody["error"]);
+  } else if (jsonBody["result"]) {
+    return jsonBody["result"];
   }
 
   throw _decodeError(undefined);
@@ -278,7 +282,7 @@ export class _BaseAPIClient {
       body: body,
     });
 
-    return readAPIResult(response);
+    return _readAPIResult(response);
   }
 
   protected async _post(
@@ -484,7 +488,7 @@ export class _BaseAPIClient {
       mode: "cors",
       credentials: "omit",
     });
-    return readAPIResult(response);
+    return _readAPIResult(response);
   }
 
   async appSessionToken(

@@ -1,4 +1,8 @@
-import { _oidcTokenRequestBody, _readPARResponse } from "./client";
+import {
+  _oidcTokenRequestBody,
+  _readAPIResult,
+  _readPARResponse,
+} from "./client";
 import { OAuthError, ServerError } from "./error";
 
 // Reads a form body as Go's url.ParseQuery does: a + is a space, then %XX is decoded.
@@ -123,5 +127,33 @@ describe("_readPARResponse", () => {
     expect(() => _readPARResponse(201, { expires_in: 60 })).toThrow(
       ServerError
     );
+  });
+});
+
+describe("_readAPIResult", () => {
+  const state = { state_token: "authflowstate_x", type: "signup" };
+
+  it("is the result of a success response", async () => {
+    const response = new Response(JSON.stringify({ result: state }), {
+      status: 200,
+    });
+    expect(await _readAPIResult(response)).toEqual(state);
+  });
+
+  it("rejects with the error of a response that carries the state too", async () => {
+    // The Authentication Flow API answers a rejected input with the current state and the error.
+    const response = new Response(
+      JSON.stringify({
+        result: state,
+        error: {
+          name: "Invalid",
+          reason: "ValidationFailed",
+          message: "invalid target",
+          code: 400,
+        },
+      }),
+      { status: 400 }
+    );
+    await expect(_readAPIResult(response)).rejects.toBeInstanceOf(ServerError);
   });
 });
