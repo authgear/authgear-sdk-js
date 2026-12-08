@@ -1,7 +1,10 @@
+/* global setTimeout */
 import { AuthgearError } from "../error";
 import { type _AuthflowStateContext } from "./context";
 import { _decodeAuthflowState } from "./decoder";
 import { type AuthflowInput } from "./input";
+import { _awaitLoginLinkApproval } from "./login_link";
+import { _WebSocketLoginLinkConnection } from "./websocket";
 import {
   AUTHFLOW_INPUT_PATH,
   AUTHFLOW_RETRIEVE_PATH,
@@ -153,6 +156,17 @@ export class AuthflowState {
 }
 
 /**
+ * @public
+ */
+export interface AuthflowWaitOptions {
+  /**
+   * Aborting it stops the wait: the promise rejects with `CancelError`, the connection is closed, and no input is passed.
+   * It does nothing once the check was sent.
+   */
+  signal?: AbortSignal;
+}
+
+/**
  * The state of a login link step. Only this state can wait for the link to be approved.
  *
  * @public
@@ -166,6 +180,35 @@ export class AuthflowLoginLinkState extends AuthflowState {
   constructor(fields: _AuthflowStateFields, data: AuthflowVerifyOobOtpData) {
     super(fields);
     this.data = data;
+  }
+
+  /**
+   * Waits until the user opens the login link, then passes `{ check: true }` and returns the next state.
+   *
+   * It connects a websocket, retrieves the state again after it is open and on every refresh message,
+   * and reconnects when an open connection is lost. A browser WebSocket cannot ping, so it also retrieves the state
+   * every 30 seconds. It rejects with `AuthgearError` when the connection cannot be opened, and with the error of a
+   * failed request, such as a `ServerError` for an expired flow. Call it again to keep waiting.
+   *
+   * The websocket sends no cookie and none of the headers of the `fetch` given to `configure()`;
+   * in a browser the server checks the `Origin` of the page.
+   */
+  async waitForLoginLinkApproval(
+    options?: AuthflowWaitOptions
+  ): Promise<AuthflowState> {
+    return _awaitLoginLinkApproval(
+      this,
+      {
+        connect: (url) => new _WebSocketLoginLinkConnection(url),
+        refresh: async (s) => s.refresh(),
+        check: async (s) => s.input({ check: true }),
+        sleep: async (ms) =>
+          new Promise<void>((resolve) => {
+            setTimeout(resolve, ms);
+          }),
+      },
+      options?.signal
+    );
   }
 }
 
