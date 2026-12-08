@@ -907,28 +907,10 @@ export class ReactNativeContainer {
   async promoteAnonymousUser(
     options: PromoteOptions
   ): Promise<AuthenticateResult> {
-    const keyID = await this.storage.getAnonymousKeyID(this.name);
-    if (!keyID) {
+    const loginHint = await this._makeAnonymousPromotionLoginHint();
+    if (loginHint == null) {
       throw new AuthgearError("anonymous user credentials not found");
     }
-    const key = await getAnonymousJWK(keyID);
-
-    const { token } = await this.baseContainer.apiClient.oauthChallenge(
-      "anonymous_request"
-    );
-
-    const now = Math.floor(+new Date() / 1000);
-    const header = { typ: "vnd.authgear.anonymous-request", ...key };
-    const payload = {
-      iat: +now,
-      exp: +now + 60,
-      challenge: token,
-      action: "promote",
-    };
-    const jwt = await signAnonymousJWT(key.kid, header, payload);
-    const loginHint = `https://authgear.com/login_hint?type=anonymous&jwt=${encodeURIComponent(
-      jwt
-    )}`;
 
     const platform = Platform.OS;
     const authorizeURL = await this.authorizeEndpoint({
@@ -951,6 +933,36 @@ export class ReactNativeContainer {
     await this.storage.delAnonymousKeyID(this.name);
     await this.disableBiometric();
     return result;
+  }
+
+  /**
+   * The login hint that proves the anonymous user of this device, or undefined when there is none.
+   *
+   * @internal
+   */
+  async _makeAnonymousPromotionLoginHint(): Promise<string | undefined> {
+    const keyID = await this.storage.getAnonymousKeyID(this.name);
+    if (!keyID) {
+      return undefined;
+    }
+    const key = await getAnonymousJWK(keyID);
+
+    const { token } = await this.baseContainer.apiClient.oauthChallenge(
+      "anonymous_request"
+    );
+
+    const now = Math.floor(+new Date() / 1000);
+    const header = { typ: "vnd.authgear.anonymous-request", ...key };
+    const payload = {
+      iat: +now,
+      exp: +now + 60,
+      challenge: token,
+      action: "promote",
+    };
+    const jwt = await signAnonymousJWT(key.kid, header, payload);
+    return `https://authgear.com/login_hint?type=anonymous&jwt=${encodeURIComponent(
+      jwt
+    )}`;
   }
 
   /**

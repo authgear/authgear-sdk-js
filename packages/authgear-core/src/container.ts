@@ -337,11 +337,17 @@ export class _BaseContainer<T extends _BaseAPIClient> {
   }
 
   // eslint-disable-next-line class-methods-use-this
-  getReauthenticateScopes(): string[] {
+  getReauthenticateScopes(additionalScopes?: string[]): string[] {
     // offline_access is not needed because we don't want a new refresh token to be generated
     // device_sso and pre-authenticated-url is also not needed,
     // because no new session should be generated so the scopes are not important.
-    return ["openid", "https://authgear.com/scopes/full-access"];
+    const scopes = ["openid", "https://authgear.com/scopes/full-access"];
+    for (const scope of additionalScopes ?? []) {
+      if (!scopes.includes(scope)) {
+        scopes.push(scope);
+      }
+    }
+    return scopes;
   }
 
   // eslint-disable-next-line class-methods-use-this
@@ -647,17 +653,14 @@ export class _BaseContainer<T extends _BaseAPIClient> {
       const codeVerifier = await this._delegate.storage.getOIDCCodeVerifier(
         this.name
       );
-      tokenResponse = await this.apiClient._oidcTokenRequest({
-        ...tokenRequest,
-        grant_type: "authorization_code",
-        code: code,
-        redirect_uri: redirectURI,
-        client_id: clientID,
-        code_verifier: codeVerifier ?? "",
+      const exchanged = await this._exchangeCode({
+        code,
+        redirectURI,
+        codeVerifier: codeVerifier ?? "",
+        tokenRequest,
       });
-      userInfo = await this.apiClient._oidcUserInfoRequest(
-        tokenResponse.access_token
-      );
+      userInfo = exchanged.userInfo;
+      tokenResponse = exchanged.tokenResponse;
     }
 
     if (tokenResponse) {
@@ -708,25 +711,61 @@ export class _BaseContainer<T extends _BaseAPIClient> {
       this.name
     );
 
-    const { id_token, access_token } = await this.apiClient._oidcTokenRequest({
-      ...tokenRequest,
-      grant_type: "authorization_code",
-      code: code,
-      redirect_uri: redirectURI,
-      client_id: clientID,
-      code_verifier: codeVerifier ?? "",
+    const userInfo = await this._exchangeCodeForReauthentication({
+      code,
+      redirectURI,
+      codeVerifier: codeVerifier ?? "",
+      tokenRequest,
     });
-
-    const userInfo = await this.apiClient._oidcUserInfoRequest(access_token);
-
-    if (id_token != null) {
-      this.idToken = id_token;
-    }
 
     return {
       userInfo,
       state: params.get("state") ?? undefined,
     };
+  }
+
+  /**
+   * Exchanges an authorization code for tokens, and fetches the user info.
+   * It saves nothing. `redirectURI` is absent for the code of an Authentication Flow.
+   */
+  async _exchangeCode(options: {
+    code: string;
+    redirectURI?: string;
+    codeVerifier: string;
+    tokenRequest?: Partial<_OIDCTokenRequest>;
+  }): Promise<{ userInfo: UserInfo; tokenResponse: _OIDCTokenResponse }> {
+    const clientID = this.clientID;
+    if (clientID == null) {
+      throw new AuthgearError("missing client ID");
+    }
+    const tokenResponse = await this.apiClient._oidcTokenRequest({
+      ...options.tokenRequest,
+      grant_type: "authorization_code",
+      code: options.code,
+      redirect_uri: options.redirectURI,
+      client_id: clientID,
+      code_verifier: options.codeVerifier,
+    });
+    const userInfo = await this.apiClient._oidcUserInfoRequest(
+      tokenResponse.access_token
+    );
+    return { userInfo, tokenResponse };
+  }
+
+  /**
+   * Exchanges the code of a reauthentication, replaces the in-memory ID token, and returns the user info.
+   */
+  async _exchangeCodeForReauthentication(options: {
+    code: string;
+    redirectURI?: string;
+    codeVerifier: string;
+    tokenRequest?: Partial<_OIDCTokenRequest>;
+  }): Promise<UserInfo> {
+    const { userInfo, tokenResponse } = await this._exchangeCode(options);
+    if (tokenResponse.id_token != null) {
+      this.idToken = tokenResponse.id_token;
+    }
+    return userInfo;
   }
 
   async _finishSettingsAction(
