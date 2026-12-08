@@ -478,3 +478,36 @@ it("an unknown flow type is named in the message", () => {
     )
   ).toContain("an unknown flow");
 });
+
+describe("login link requests", () => {
+  const link =
+    "https://example.com/login_link?code=M6CGA4WV6M9XTXNWFYFHRQDWF6VFR7K4";
+  const cases: [string, string, "inspectLoginLink" | "approveLoginLink"][] = [
+    ["inspect", "/api/v1/login_link/inspect", "inspectLoginLink"],
+    ["approve", "/api/v1/login_link/approve", "approveLoginLink"],
+  ];
+
+  for (const [name, path, method] of cases) {
+    it(`${name} posts the code, without a flow check`, async () => {
+      const d = new FakeDelegate();
+      d.reply = () => ({});
+      await new Authflow(d)[method](link);
+      expect(d.requests).toEqual([
+        { path, body: '{"code":"M6CGA4WV6M9XTXNWFYFHRQDWF6VFR7K4"}' },
+      ]);
+      expect(d.calls).not.toContain("checkTokenFlowSupported");
+    });
+
+    it(`${name} rejects a link without a code, sending nothing`, async () => {
+      const d = new FakeDelegate();
+      const authflow = new Authflow(d);
+      await expect(
+        authflow[method]("https://example.com/login_link")
+      ).rejects.toBeInstanceOf(AuthflowInvalidLinkError);
+      await expect(authflow[method]("not a url")).rejects.toBeInstanceOf(
+        AuthflowInvalidLinkError
+      );
+      expect(d.requests).toEqual([]);
+    });
+  }
+});

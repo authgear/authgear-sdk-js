@@ -6,6 +6,9 @@ import { _authflowLinkCode } from "./link";
 import {
   AUTHFLOW_CREATE_PATH,
   AUTHFLOW_INPUT_PATH,
+  AUTHFLOW_LOGIN_LINK_APPROVE_PATH,
+  AUTHFLOW_LOGIN_LINK_INSPECT_PATH,
+  _authflowLoginLinkCodeBody,
   _authflowAccountRecoveryUrlQuery,
   _authflowAuthorizationBody,
   _authflowCreateBody,
@@ -223,6 +226,31 @@ export class Authflow {
       createdFlowType: saved.createdFlowType,
       codeVerifier: saved.codeVerifier,
     });
+  }
+
+  /**
+   * Tells the server the login link was opened, as the page of the link does before it asks the user to approve.
+   * It rejects with {@link AuthflowInvalidLinkError} when the link has no `code`,
+   * and with a `ServerError` when the server rejects the code.
+   */
+  async inspectLoginLink(link: string): Promise<void> {
+    await this.sendLoginLinkCode(AUTHFLOW_LOGIN_LINK_INSPECT_PATH, link);
+  }
+
+  /**
+   * Approves the login link, so that the device waiting for it can continue.
+   * It rejects like `inspectLoginLink()`.
+   */
+  async approveLoginLink(link: string): Promise<void> {
+    await this.sendLoginLinkCode(AUTHFLOW_LOGIN_LINK_APPROVE_PATH, link);
+  }
+
+  private async sendLoginLinkCode(path: string, link: string): Promise<void> {
+    const code = _authflowLinkCode(link);
+    if (code === undefined) {
+      throw new AuthflowInvalidLinkError("The link cannot be used.");
+    }
+    await this.delegate.authflowRequest(path, _authflowLoginLinkCodeBody(code));
   }
 
   private requireClientID(): string {
