@@ -32,6 +32,11 @@ const sidebar = {
           label: "Enumerations",
           items: [],
         },
+        {
+          type: "category",
+          label: "Type Aliases",
+          items: [],
+        },
       ],
     },
     {
@@ -57,6 +62,11 @@ const sidebar = {
           label: "Enumerations",
           items: [],
         },
+        {
+          type: "category",
+          label: "Type Aliases",
+          items: [],
+        },
       ],
     },
     {
@@ -80,6 +90,11 @@ const sidebar = {
         {
           type: "category",
           label: "Enumerations",
+          items: [],
+        },
+        {
+          type: "category",
+          label: "Type Aliases",
           items: [],
         },
       ],
@@ -111,7 +126,8 @@ const CAPACITOR_PACKAGE_INDEX = indexForPackage("@authgear/capacitor");
 function indexForCategory(package, categoryLabel) {
   return package.items.findIndex(
     (a) =>
-      a.label != null && a.label.toLowerCase() === categoryLabel.toLowerCase()
+      a.label != null &&
+      a.label.toLowerCase() === categoryLabel.replace(/-/g, " ").toLowerCase()
   );
 }
 
