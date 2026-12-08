@@ -5,6 +5,10 @@
 ### Added
 
 - **react-native, capacitor:** `bridgeAllowedOrigins` in `WebKitWebViewUIImplementationOptions`: URLs whose origins may use the bridge besides the endpoint's, such as a Custom UI's URL. A URL is ignored unless its scheme is `https`, or it is `http` with the host `localhost`. A listed page can show the passkey sheet in the app, so list only origins you control.
+- **web, react-native, capacitor:** `authgear.authflow` runs an Authentication Flow with your own UI instead of AuthUI. It needs a server that supports `POST /oauth2/par` and a first-party client. On web it also needs `sessionType: "refresh_token"` and CORS to allow your origin: list it in the project's `http.allowed_origins`, or use it in a redirect URI of one of the project's clients.
+  - `login()`, `signup()`, `signupLogin()`, `reauth()`, `promote()` (not on capacitor), `accountRecovery()` and `accountRecoveryWithLink()` start a flow
+  - `AuthflowState.input()`, `batchInput()`, `refresh()` and `serialize()`, and `Authflow.restore()`
+  - `finishLogin()`, `finishSignup()`, `finishSignupLogin()`, `finishPromote()` and `finishReauth()` exchange the code of an `AuthflowFinishedState` for a session
 
 ### Changed
 
