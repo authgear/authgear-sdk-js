@@ -39,7 +39,13 @@ import authgearCapacitor, {
   TransientTokenStorage,
   PersistentTokenStorage,
   CancelError as CapacitorCancelError,
+  AuthgearError,
   OAuthError,
+  ServerError,
+  PreAuthenticatedURLNotAllowedError,
+  PreAuthenticatedURLInsufficientScopeError,
+  PreAuthenticatedURLIDTokenNotFoundError,
+  PreAuthenticatedURLDeviceSecretNotFoundError,
   ColorScheme,
   Page as CapacitorPage,
   BiometricOptions,
@@ -67,6 +73,35 @@ import {
 } from "../storage";
 
 import "./Home.css";
+
+// Subclasses must be checked before their parents.
+function errorTypeName(e: unknown): string {
+  if (e instanceof PreAuthenticatedURLInsufficientScopeError) {
+    return "PreAuthenticatedURLInsufficientScopeError";
+  }
+  if (e instanceof PreAuthenticatedURLIDTokenNotFoundError) {
+    return "PreAuthenticatedURLIDTokenNotFoundError";
+  }
+  if (e instanceof PreAuthenticatedURLDeviceSecretNotFoundError) {
+    return "PreAuthenticatedURLDeviceSecretNotFoundError";
+  }
+  if (e instanceof PreAuthenticatedURLNotAllowedError) {
+    return "PreAuthenticatedURLNotAllowedError";
+  }
+  if (e instanceof ServerError) {
+    return "ServerError";
+  }
+  if (e instanceof OAuthError) {
+    return "OAuthError";
+  }
+  if (e instanceof AuthgearError) {
+    return "AuthgearError";
+  }
+  if (e instanceof Error) {
+    return e.name;
+  }
+  return typeof e;
+}
 
 const TITLE = "Authgear SDK";
 
@@ -210,19 +245,21 @@ function AuthgearDemo() {
   }, []);
 
   const showError = useCallback((e: any) => {
-    const json = JSON.parse(JSON.stringify(e));
-    json["constructor.name"] = e?.constructor?.name;
-    json["message"] = e?.message;
-    let message = JSON.stringify(json);
-
     if (e instanceof WebCancelError || e instanceof CapacitorCancelError) {
       // Cancel is not an error actually.
       return;
     }
 
+    // Class names are minified in release builds, so name the SDK errors
+    // explicitly instead of relying on constructor.name.
+    const json = JSON.parse(JSON.stringify(e ?? null)) ?? {};
+    const type = errorTypeName(e);
+    const message = e?.message ? `${type}: ${e.message}` : type;
+    const details = JSON.stringify(json, null, 2);
+
     setIsAlertOpen(true);
     setAlertHeader("Error");
-    setAlertMessage(message);
+    setAlertMessage(details === "{}" ? message : `${message}\n\n${details}`);
   }, []);
 
   const showUserInfo = useCallback((userInfo: UserInfo) => {
@@ -572,11 +609,18 @@ function AuthgearDemo() {
     if (isPlatformWeb()) {
       // Not implemented.
     } else {
-      authgearCapacitor.changePassword({
-        redirectURI: REDIRECT_URI_CAPACITOR,
-      });
+      setLoading(true);
+      try {
+        await authgearCapacitor.changePassword({
+          redirectURI: REDIRECT_URI_CAPACITOR,
+        });
+      } catch (e) {
+        showError(e);
+      } finally {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [showError]);
 
   const deleteAccount = useCallback(async () => {
     if (isPlatformWeb()) {
@@ -599,61 +643,106 @@ function AuthgearDemo() {
     if (isPlatformWeb()) {
       // Not implemented.
     } else {
-      authgearCapacitor.addEmail({
-        redirectURI: REDIRECT_URI_CAPACITOR,
-      });
+      setLoading(true);
+      try {
+        await authgearCapacitor.addEmail({
+          redirectURI: REDIRECT_URI_CAPACITOR,
+        });
+      } catch (e) {
+        showError(e);
+      } finally {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [showError]);
 
   const addPhone = useCallback(async () => {
     if (isPlatformWeb()) {
       // Not implemented.
     } else {
-      authgearCapacitor.addPhone({
-        redirectURI: REDIRECT_URI_CAPACITOR,
-      });
+      setLoading(true);
+      try {
+        await authgearCapacitor.addPhone({
+          redirectURI: REDIRECT_URI_CAPACITOR,
+        });
+      } catch (e) {
+        showError(e);
+      } finally {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [showError]);
 
   const addUsername = useCallback(async () => {
     if (isPlatformWeb()) {
       // Not implemented.
     } else {
-      authgearCapacitor.addUsername({
-        redirectURI: REDIRECT_URI_CAPACITOR,
-      });
+      setLoading(true);
+      try {
+        await authgearCapacitor.addUsername({
+          redirectURI: REDIRECT_URI_CAPACITOR,
+        });
+      } catch (e) {
+        showError(e);
+      } finally {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [showError]);
 
   const changeEmail = useCallback(async () => {
     if (isPlatformWeb()) {
       // Not implemented.
     } else {
-      authgearCapacitor.changeEmail(userInfo?.email ?? "", {
-        redirectURI: REDIRECT_URI_CAPACITOR,
-      });
+      setLoading(true);
+      try {
+        await authgearCapacitor.changeEmail(userInfo?.email ?? "", {
+          redirectURI: REDIRECT_URI_CAPACITOR,
+        });
+      } catch (e) {
+        showError(e);
+      } finally {
+        setLoading(false);
+      }
     }
-  }, [userInfo]);
+  }, [userInfo, showError]);
 
   const changePhone = useCallback(async () => {
     if (isPlatformWeb()) {
       // Not implemented.
     } else {
-      authgearCapacitor.changePhone(userInfo?.phoneNumber ?? "", {
-        redirectURI: REDIRECT_URI_CAPACITOR,
-      });
+      setLoading(true);
+      try {
+        await authgearCapacitor.changePhone(userInfo?.phoneNumber ?? "", {
+          redirectURI: REDIRECT_URI_CAPACITOR,
+        });
+      } catch (e) {
+        showError(e);
+      } finally {
+        setLoading(false);
+      }
     }
-  }, [userInfo]);
+  }, [userInfo, showError]);
 
   const changeUsername = useCallback(async () => {
     if (isPlatformWeb()) {
       // Not implemented.
     } else {
-      authgearCapacitor.changeUsername(userInfo?.preferredUsername ?? "", {
-        redirectURI: REDIRECT_URI_CAPACITOR,
-      });
+      setLoading(true);
+      try {
+        await authgearCapacitor.changeUsername(
+          userInfo?.preferredUsername ?? "",
+          {
+            redirectURI: REDIRECT_URI_CAPACITOR,
+          }
+        );
+      } catch (e) {
+        showError(e);
+      } finally {
+        setLoading(false);
+      }
     }
-  }, [userInfo]);
+  }, [userInfo, showError]);
 
   const fetchUserInfo = useCallback(async () => {
     setLoading(true);
