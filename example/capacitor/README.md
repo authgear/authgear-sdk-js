@@ -44,3 +44,7 @@ npm run run-ios
 # OR, run it in android device
 npm run run-android
 ```
+
+## Authenticate Natively
+
+On iOS and Android, the "Authenticate Natively" button opens a list of flows that run in the app's own UI with `authgear.authflow`, without AuthUI. Each flow is in `src/pages/nativeauth/`, with the `authgear.yaml` config it needs in a comment at the top of its file; `NativeAuthPage.tsx` has the project config that every flow needs. There is no promote flow, because `@authgear/capacitor` has no anonymous users.
