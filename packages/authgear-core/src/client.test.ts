@@ -1,4 +1,5 @@
-import { _oidcTokenRequestBody } from "./client";
+import { _oidcTokenRequestBody, _readPARResponse } from "./client";
+import { OAuthError, ServerError } from "./error";
 
 // Reads a form body as Go's url.ParseQuery does: a + is a space, then %XX is decoded.
 function serverParse(body: string): Record<string, string> {
@@ -85,5 +86,42 @@ describe("_oidcTokenRequestBody", () => {
       resource: "https://api.example.com/ é",
       scope: "openid https://api.example.com/read",
     });
+  });
+});
+
+describe("_readPARResponse", () => {
+  it("is the request_uri and expires_in of a 201 response", () => {
+    expect(
+      _readPARResponse(201, {
+        request_uri: "urn:ietf:params:oauth:request_uri:abc123",
+        expires_in: 60,
+      })
+    ).toEqual({
+      request_uri: "urn:ietf:params:oauth:request_uri:abc123",
+      expires_in: 60,
+    });
+  });
+
+  it("throws the OAuth error of an error response", () => {
+    let error: unknown;
+    try {
+      _readPARResponse(429, {
+        error: "x_rate_limited",
+        error_description: "rate limit exceeded, please try again later.",
+      });
+    } catch (e: unknown) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(OAuthError);
+    expect(error).toMatchObject({
+      error: "x_rate_limited",
+      error_description: "rate limit exceeded, please try again later.",
+    });
+  });
+
+  it("throws a ServerError for a success response without a request_uri", () => {
+    expect(() => _readPARResponse(201, { expires_in: 60 })).toThrow(
+      ServerError
+    );
   });
 });
