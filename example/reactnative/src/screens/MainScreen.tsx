@@ -36,6 +36,7 @@ import authgear, {
   WebKitWebViewUIImplementation,
 } from '@authgear/react-native';
 import RadioGroup, {RadioGroupItemProps} from '../RadioGroup';
+import {NativeAuthPage} from '../nativeauth/NativeAuthPage';
 
 const styles = StyleSheet.create({
   root: {
@@ -170,6 +171,7 @@ async function myfetch(
 
 const HomeScreen: React.FC = () => {
   const [initialized, setInitialized] = useState(false);
+  const [nativeAuthOpen, setNativeAuthOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [clientID, setClientID] = useState('');
   const [endpoint, setEndpoint] = useState('');
@@ -837,6 +839,18 @@ const HomeScreen: React.FC = () => {
       });
   }, [showError]);
 
+  if (nativeAuthOpen) {
+    return (
+      <NativeAuthPage
+        authgear={authgear}
+        authenticated={loggedIn}
+        anonymous={userInfo?.isAnonymous ?? false}
+        onAuthenticated={setUserInfo}
+        onClose={() => setNativeAuthOpen(false)}
+      />
+    );
+  }
+
   return (
     <ScrollView style={styles.root}>
       <View style={styles.configure}>
@@ -998,6 +1012,13 @@ const HomeScreen: React.FC = () => {
             title="Authenticate"
             onPress={login}
             disabled={!initialized || loading || loggedIn}
+          />
+        </View>
+        <View style={styles.button}>
+          <Button
+            title="Authenticate Natively"
+            onPress={() => setNativeAuthOpen(true)}
+            disabled={!initialized || loading}
           />
         </View>
         <View style={styles.button}>
