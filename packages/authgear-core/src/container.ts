@@ -537,12 +537,16 @@ export class _BaseContainer<T extends _BaseAPIClient> {
       query.append("x_settings_action", options.xSettingsAction);
     }
     if (options.xSettingsActionQuery != null) {
-      query.append(
-        "x_settings_action_query",
-        new URLSearchParams(
-          Object.entries(options.xSettingsActionQuery)
-        ).toString()
+      // URLSearchParams turns undefined into "undefined", so drop absent values.
+      const entries = Object.entries(options.xSettingsActionQuery).filter(
+        (entry): entry is [string, string] => entry[1] != null
       );
+      if (entries.length > 0) {
+        query.append(
+          "x_settings_action_query",
+          new URLSearchParams(entries).toString()
+        );
+      }
     }
     if (options.xPreAuthenticatedURLToken != null) {
       query.append(
