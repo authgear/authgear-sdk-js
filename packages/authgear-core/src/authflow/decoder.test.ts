@@ -545,3 +545,16 @@ it("name and type default", () => {
   expect(s.name).toEqual("");
   expect(s.type).toEqual("");
 });
+
+describe("narrowing a state", () => {
+  it("instanceof AuthflowFinishedState narrows both branches", () => {
+    const s: AuthflowState = decode(`{"type":"finished","data":{"code":"c"}}`);
+    // The else branch compiles only when the class is not structurally the same as AuthflowState.
+    if (s instanceof AuthflowFinishedState) {
+      expect(s.isFinished).toEqual(true);
+    } else {
+      expect(typeof s.input).toEqual("function");
+    }
+    expect(decode(`{"type":"identify","data":{}}`).isFinished).toEqual(false);
+  });
+});
