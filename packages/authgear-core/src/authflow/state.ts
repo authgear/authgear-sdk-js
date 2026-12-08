@@ -234,4 +234,13 @@ export class AuthflowFinishedState extends AuthflowState {
     super(fields);
     this._code = code;
   }
+
+  /**
+   * Always true. Its type is `true`, which is what lets TypeScript tell this class from `AuthflowState`,
+   * so that `if (state instanceof AuthflowFinishedState) {...} else {...}` narrows both branches.
+   */
+  // eslint-disable-next-line class-methods-use-this
+  override get isFinished(): true {
+    return true;
+  }
 }
