@@ -18,6 +18,9 @@
 
 ### Fixed
 
+- Settings actions without a login ID (change password, delete account, add
+  email, phone or username) no longer send `q_login_id=undefined` to the
+  server.
 - **react-native, capacitor:** On Android, the WebView bridge no longer drops
   its reply when the page's URL has a character such as `|` in its path, query
   or fragment. Before, the page waited for the reply forever.

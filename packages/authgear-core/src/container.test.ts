@@ -125,3 +125,47 @@ describe("resolveResource and resolveScopes", () => {
     expect(container.resolveScopes(["email"])).toEqual(["email"]);
   });
 });
+
+describe("authorizeEndpoint x_settings_action_query", () => {
+  const makeContainer = () => {
+    const apiClient = {
+      _fetchOIDCConfiguration: async () => ({
+        authorization_endpoint: "https://example.com/oauth2/authorize",
+      }),
+    };
+    const delegate = {
+      _setupCodeVerifier: async () => ({
+        verifier: "verifier",
+        challenge: "challenge",
+      }),
+      storage: { setOIDCCodeVerifier: async () => {} },
+    };
+    const container = new _BaseContainer(
+      { name: "test" },
+      apiClient as any,
+      delegate as any
+    );
+    container.clientID = "client";
+    return container;
+  };
+
+  const settingsActionQuery = async (qLoginID: string | undefined) => {
+    const url = await makeContainer().authorizeEndpoint({
+      redirectURI: "com.example://host/path",
+      responseType: "urn:authgear:params:oauth:response-type:settings-action",
+      xSettingsAction: "change_password",
+      xSettingsActionQuery: { q_login_id: qLoginID },
+    });
+    return new URL(url).searchParams.get("x_settings_action_query");
+  };
+
+  it("passes q_login_id when it is given", async () => {
+    expect(await settingsActionQuery("user@example.com")).toEqual(
+      "q_login_id=user%40example.com"
+    );
+  });
+
+  it("omits the query when q_login_id is undefined", async () => {
+    expect(await settingsActionQuery(undefined)).toBeNull();
+  });
+});
