@@ -60,6 +60,7 @@ When a finding could be two of these, file it under the more user-facing one (Bu
 
 3. **Code quality issues** — look specifically for:
    - Format/lint/type violations (full CI parity is mandatory in Phase 3).
+   - Example app code that throws `AuthgearError` or `CancelError` to signal its own failure or cancel. The example uses its own error type, and its error display recognises it (AGENTS.md).
    - Dead or unreachable code introduced by the diff.
    - Regressions in refactors: a check or option that existed on one path and disappeared on the new path the diff introduced.
    - Literals restating an existing enum or helper: `"login"` where `PromptOption.Login` exists, a session-state string where an enum exists, a hand-written scope array where an existing scope helper in `@authgear/core` should be used or extended. Check with `git grep -n '"<value>"' -- 'packages/*/src'`. File under Bugs if the copy already disagrees with the original.
