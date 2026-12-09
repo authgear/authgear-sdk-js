@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- **capacitor:** The Swift package now requires Capacitor 9 and iOS 16. It
+  depends on `ionic-team/capacitor` instead of `capacitor-swift-pm`. Apps that
+  add the plugin with Swift Package Manager and use Capacitor 6, 7 or 8 must
+  stay on 7.x or move to CocoaPods.
+
 ### Added
 
 - **react-native, capacitor:** `bridgeAllowedOrigins` in
@@ -9,8 +16,8 @@
   besides the endpoint's, such as a Custom UI's URL. A URL is ignored unless
   its scheme is `https`, or it is `http` with the host `localhost`. A listed
   page can show the passkey sheet in the app, so list only origins you control.
-- **capacitor:** Supports Capacitor 8, with CocoaPods and Swift Package
-  Manager. Capacitor 6 and 7 are still supported.
+- **capacitor:** Supports Capacitor 8 and 9. Capacitor 6 and 7 are still
+  supported on Android and with CocoaPods.
 
 ### Changed
 
