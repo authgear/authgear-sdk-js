@@ -135,13 +135,13 @@ export interface ConfigureOptions {
   fetch?: typeof window.fetch;
 
   /**
-   * Default resource indicator (RFC 8707) for authenticate(), promoteAnonymousUser(), authenticateAnonymously(), authenticateBiometric() and makePreAuthenticatedURL().
+   * Default resource indicator (RFC 8707) for authenticate(), authenticateBiometric() and makePreAuthenticatedURL().
    * It is used only when the call does not specify its own `resource`, which replaces this default.
    */
   resource?: string;
 
   /**
-   * Default scopes of the API Resource given in `resource`, used by authenticate(), promoteAnonymousUser(), authenticateAnonymously() and authenticateBiometric().
+   * Default scopes of the API Resource given in `resource`, used by authenticate() and authenticateBiometric().
    * They are used only when the call does not specify its own `scopes`, which replaces this default.
    *
    * They are always merged with the scopes required by the SDK.
