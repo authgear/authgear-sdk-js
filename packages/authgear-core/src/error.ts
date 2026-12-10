@@ -77,6 +77,22 @@ export enum ErrorName {
 export class CancelError extends AuthgearError {}
 
 /**
+ * AuthflowInvalidLinkError means the link cannot be used, because it has no `code`.
+ * Tell the user the link is invalid.
+ *
+ * @public
+ */
+export class AuthflowInvalidLinkError extends AuthgearError {}
+
+/**
+ * AuthflowInvalidSerializedStateError means `authflow.restore()` cannot read the string,
+ * for example one saved by an older SDK. Start a new flow.
+ *
+ * @public
+ */
+export class AuthflowInvalidSerializedStateError extends AuthgearError {}
+
+/**
  * ServerError represents error received from the server.
  *
  * @public

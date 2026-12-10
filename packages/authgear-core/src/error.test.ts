@@ -1,4 +1,10 @@
-import { ServerError, _decodeError } from "./error";
+import {
+  AuthgearError,
+  AuthflowInvalidLinkError,
+  AuthflowInvalidSerializedStateError,
+  ServerError,
+  _decodeError,
+} from "./error";
 
 describe("decodeError", () => {
   it("decodes server error", () => {
@@ -50,5 +56,18 @@ describe("decodeError", () => {
     const undefinedError = _decodeError(undefined);
     expect(undefinedError).toBeInstanceOf(Error);
     expect(undefinedError.message).toEqual("undefined");
+  });
+});
+
+describe("Authflow errors", () => {
+  it("are AuthgearError and instanceof themselves", () => {
+    const link = new AuthflowInvalidLinkError("The link cannot be used.");
+    expect(link).toBeInstanceOf(AuthflowInvalidLinkError);
+    expect(link).toBeInstanceOf(AuthgearError);
+    expect(link.message).toEqual("The link cannot be used.");
+    const saved = new AuthflowInvalidSerializedStateError("unreadable");
+    expect(saved).toBeInstanceOf(AuthflowInvalidSerializedStateError);
+    expect(saved).toBeInstanceOf(AuthgearError);
+    expect(saved).not.toBeInstanceOf(AuthflowInvalidLinkError);
   });
 });

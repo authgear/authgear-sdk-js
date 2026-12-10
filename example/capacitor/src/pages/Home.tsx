@@ -72,6 +72,7 @@ import {
   writeUseWebKitWebView,
 } from "../storage";
 
+import { NativeAuthPage } from "./nativeauth/NativeAuthPage";
 import "./Home.css";
 
 // Subclasses must be checked before their parents.
@@ -156,6 +157,7 @@ function AuthgearDemo() {
   const [alertMessage, setAlertMessage] = useState("");
 
   const [initialized, setInitialized] = useState(false);
+  const [isNativeAuthOpen, setIsNativeAuthOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [clientID, setClientID] = useState(() => {
     return readClientID();
@@ -1130,6 +1132,17 @@ function AuthgearDemo() {
 
   const canUsePreAuthenticatedURL = !isPlatformWeb();
 
+  if (isNativeAuthOpen) {
+    return (
+      <NativeAuthPage
+        authgear={authgearCapacitor}
+        authenticated={loggedIn}
+        onAuthenticated={setUserInfo}
+        onClose={() => setIsNativeAuthOpen(false)}
+      />
+    );
+  }
+
   return (
     <>
       <IonAlert
@@ -1253,6 +1266,15 @@ function AuthgearDemo() {
         >
           Authenticate
         </IonButton>
+        {isPlatformWeb() ? null : (
+          <IonButton
+            className="button"
+            disabled={!initialized || loading}
+            onClick={() => setIsNativeAuthOpen(true)}
+          >
+            Authenticate Natively
+          </IonButton>
+        )}
         <IonButton
           className="button"
           disabled={!initialized || loading || !loggedIn}

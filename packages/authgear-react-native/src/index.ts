@@ -13,6 +13,8 @@ import {
   SessionState,
   SessionStateChangeReason,
   AuthgearError,
+  Authflow,
+  _ContainerAuthflowDelegate,
   CancelError,
   Page,
   PromptOption,
@@ -278,6 +280,13 @@ export class ReactNativeContainer {
     this.baseContainer.accessToken = accessToken;
   }
 
+  /**
+   * Runs an Authentication Flow with your own UI instead of AuthUI.
+   *
+   * @public
+   */
+  readonly authflow: Authflow;
+
   constructor(options?: ContainerOptions) {
     const o = {
       ...options,
@@ -312,6 +321,20 @@ export class ReactNativeContainer {
     this.tokenStorage = new PersistentTokenStorage();
     this.sharedStorage = sharedStorage;
     this.uiImplementation = new DeviceBrowserUIImplementation();
+
+    this.authflow = new Authflow(
+      new _ContainerAuthflowDelegate(this.baseContainer, {
+        platform: () => Platform.OS,
+        computeDPoPJKT: async () => this.dpopProvider.computeJKT(),
+        makeAnonymousPromotionLoginHint: async () =>
+          this._makeAnonymousPromotionLoginHint(),
+        tokenRequestExtras: async () => ({
+          x_device_info: await getXDeviceInfo(),
+        }),
+        didAuthenticate: async () => this.disableBiometric(),
+        didPromote: async () => this.storage.delAnonymousKeyID(this.name),
+      })
+    );
   }
 
   /**
@@ -907,28 +930,10 @@ export class ReactNativeContainer {
   async promoteAnonymousUser(
     options: PromoteOptions
   ): Promise<AuthenticateResult> {
-    const keyID = await this.storage.getAnonymousKeyID(this.name);
-    if (!keyID) {
+    const loginHint = await this._makeAnonymousPromotionLoginHint();
+    if (loginHint == null) {
       throw new AuthgearError("anonymous user credentials not found");
     }
-    const key = await getAnonymousJWK(keyID);
-
-    const { token } = await this.baseContainer.apiClient.oauthChallenge(
-      "anonymous_request"
-    );
-
-    const now = Math.floor(+new Date() / 1000);
-    const header = { typ: "vnd.authgear.anonymous-request", ...key };
-    const payload = {
-      iat: +now,
-      exp: +now + 60,
-      challenge: token,
-      action: "promote",
-    };
-    const jwt = await signAnonymousJWT(key.kid, header, payload);
-    const loginHint = `https://authgear.com/login_hint?type=anonymous&jwt=${encodeURIComponent(
-      jwt
-    )}`;
 
     const platform = Platform.OS;
     const authorizeURL = await this.authorizeEndpoint({
@@ -954,6 +959,36 @@ export class ReactNativeContainer {
   }
 
   /**
+   * The login hint that proves the anonymous user of this device, or undefined when there is none.
+   *
+   * @internal
+   */
+  async _makeAnonymousPromotionLoginHint(): Promise<string | undefined> {
+    const keyID = await this.storage.getAnonymousKeyID(this.name);
+    if (!keyID) {
+      return undefined;
+    }
+    const key = await getAnonymousJWK(keyID);
+
+    const { token } = await this.baseContainer.apiClient.oauthChallenge(
+      "anonymous_request"
+    );
+
+    const now = Math.floor(+new Date() / 1000);
+    const header = { typ: "vnd.authgear.anonymous-request", ...key };
+    const payload = {
+      iat: +now,
+      exp: +now + 60,
+      challenge: token,
+      action: "promote",
+    };
+    const jwt = await signAnonymousJWT(key.kid, header, payload);
+    return `https://authgear.com/login_hint?type=anonymous&jwt=${encodeURIComponent(
+      jwt
+    )}`;
+  }
+
+  /**
    * @internal
    */
   _shareCookiesWithDeviceBrowser(): boolean {
@@ -970,7 +1005,8 @@ export class ReactNativeContainer {
     const { scopes, ...rest } = options;
     const oidcRequest: _OIDCAuthenticationRequest = {
       ...rest,
-      responseType: "code",
+      // openURL asks for "none": opening a settings page must not issue a code.
+      responseType: rest.responseType ?? "code",
       scope: this.baseContainer.getAuthenticateScopes({
         requestOfflineAccess: true,
         additionalScopes: scopes,
