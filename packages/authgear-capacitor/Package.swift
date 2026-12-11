@@ -3,21 +3,20 @@ import PackageDescription
 
 let package = Package(
     name: "AuthgearCapacitor",
-    platforms: [.iOS(.v14)],
+    platforms: [.iOS(.v16)],
     products: [
         .library(
             name: "AuthgearCapacitor",
             targets: ["AuthgearPlugin"])
     ],
     dependencies: [
-        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", "6.0.0" ..< "8.0.0")
+        .package(url: "https://github.com/ionic-team/capacitor.git", from: "9.0.0")
     ],
     targets: [
         .target(
             name: "AuthgearPlugin",
             dependencies: [
-                .product(name: "Capacitor", package: "capacitor-swift-pm"),
-                .product(name: "Cordova", package: "capacitor-swift-pm")
+                .product(name: "Capacitor", package: "capacitor")
             ],
             path: "ios/Sources/AuthgearPlugin")
     ]

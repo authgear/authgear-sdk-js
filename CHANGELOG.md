@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- **capacitor:** The Swift package now requires Capacitor 9 and iOS 16. It
+  depends on `ionic-team/capacitor` instead of `capacitor-swift-pm`. Apps that
+  add the plugin with Swift Package Manager and use Capacitor 6, 7 or 8 must
+  stay on 7.x or move to CocoaPods.
+
 ### Added
 
 - **react-native, capacitor:** `bridgeAllowedOrigins` in
@@ -9,6 +16,8 @@
   besides the endpoint's, such as a Custom UI's URL. A URL is ignored unless
   its scheme is `https`, or it is `http` with the host `localhost`. A listed
   page can show the passkey sheet in the app, so list only origins you control.
+- **capacitor:** Supports Capacitor 8 and 9. Capacitor 6 and 7 are still
+  supported on Android and with CocoaPods.
 
 ### Changed
 
@@ -27,6 +36,9 @@
 - **react-native, capacitor:** On Android, when a navigation cancels a pending
   passkey request, the bridge replies with the error `cancelled`, as on iOS.
   Before, it did not reply.
+- **capacitor:** On Android 16 and later, in apps that target SDK 36, the
+  back gesture in `WebKitWebViewUIImplementation` goes back one page
+  instead of cancelling authentication.
 
 <a name="v7.2.0"></a>
 ## [v7.2.0](https://github.com/authgear/authgear-sdk-js/compare/v7.1.0...v7.2.0) (2026-12-03)

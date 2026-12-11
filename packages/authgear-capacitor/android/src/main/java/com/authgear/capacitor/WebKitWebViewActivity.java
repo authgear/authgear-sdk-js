@@ -29,6 +29,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -381,6 +382,20 @@ public class WebKitWebViewActivity extends AppCompatActivity {
         this.mToolbarFrameLayout.addView(this.mToolbar);
         this.setContentView(this.mRootFrameLayout);
 
+        // Apps targeting API 36 get predictive back on Android 16+, where the system
+        // no longer calls onBackPressed(). A callback is called in both cases.
+        this.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (WebKitWebViewActivity.this.mWebView.canGoBack()) {
+                    WebKitWebViewActivity.this.mWebView.goBack();
+                } else {
+                    WebKitWebViewActivity.this.callSetResult();
+                    WebKitWebViewActivity.this.finish();
+                }
+            }
+        });
+
         ViewCompat.setOnApplyWindowInsetsListener(this.mRootFrameLayout, new OnApplyWindowInsetsListener() {
 
             @Override
@@ -463,16 +478,6 @@ public class WebKitWebViewActivity extends AppCompatActivity {
     }
 
     @Override
-    public void onBackPressed() {
-        if (this.mWebView.canGoBack()) {
-            this.mWebView.goBack();
-        } else {
-            this.callSetResult();
-            super.onBackPressed();
-        }
-    }
-
-    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         Options options = this.getOptions();
 
@@ -491,7 +496,7 @@ public class WebKitWebViewActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            this.onBackPressed();
+            this.getOnBackPressedDispatcher().onBackPressed();
             return true;
         }
         if (item.getItemId() == MENU_ID_CANCEL) {

@@ -124,7 +124,7 @@ jobs:
     - run: make react-native-build-unsigned-aab
 
   test_capacitor_ios:
-    runs-on: macos-15
+    runs-on: xcode-27
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v6
@@ -133,7 +133,6 @@ jobs:
     - uses: ruby/setup-ruby@v1
       with:
         bundler-cache: true
-    - run: sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
     - run: make sdk-build
     - run: make capacitor-npm-ci
     - run: make capacitor-build-js
@@ -225,7 +224,7 @@ jobs:
   capacitor_ios:
     if: ${{ github.repository == 'authgear/authgear-sdk-js' && github.event_name == 'push' }}
     needs: test
-    runs-on: macos-15
+    runs-on: xcode-27
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v6
@@ -234,7 +233,6 @@ jobs:
     - uses: ruby/setup-ruby@v1
       with:
         bundler-cache: true
-    - run: sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
     - run: make sdk-build
     - run: make capacitor-npm-ci
     - run: make capacitor-npm-audit
