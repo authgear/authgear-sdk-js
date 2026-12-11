@@ -83,9 +83,9 @@ NSInteger const AGWKWebViewControllerErrorCodeCanceledLogin = 1;
     // Configure layout
     [self.view addSubview: self.webView];
     if (@available(iOS 11.0, *)) {
-        // Extend the web view to the top edge of the screen.
-        // WKWebView magically offset the content so that the content is not covered by the navigation bar initially.
-        [self.webView.topAnchor constraintEqualToAnchor:self.view.topAnchor].active = YES;
+        // Start the web view below the navigation bar. Under a transparent bar,
+        // sticky and fixed headers of the page would sit behind the bar buttons.
+        [self.webView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor].active = YES;
         [self.webView.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor].active = YES;
         [self.webView.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor].active = YES;
             // Extend the web view to the bottom edge of the screen.
@@ -96,6 +96,15 @@ NSInteger const AGWKWebViewControllerErrorCodeCanceledLogin = 1;
     self.webView.scrollView.bounces = NO;
     self.webView.scrollView.alwaysBounceVertical = NO;
     self.webView.scrollView.alwaysBounceHorizontal = NO;
+
+    // The navigation bar is transparent, so this shows behind it.
+    if (self.navigationBarBackgroundColor != nil) {
+        self.view.backgroundColor = self.navigationBarBackgroundColor;
+    } else if (@available(iOS 13.0, *)) {
+        self.view.backgroundColor = [UIColor systemBackgroundColor];
+    } else {
+        self.view.backgroundColor = [UIColor whiteColor];
+    }
 
     // Configure navigation bar appearance
     if (@available(iOS 13.0, *)) {
