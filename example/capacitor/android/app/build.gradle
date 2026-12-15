@@ -1,42 +1,42 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "com.authgear.sdk.exampleapp.capacitor"
-    compileSdk rootProject.ext.compileSdkVersion
+    namespace = "com.authgear.sdk.exampleapp.capacitor"
+    compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        buildToolsVersion rootProject.ext.buildToolsVersion
-        applicationId "com.authgear.sdk.exampleapp.capacitor"
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
+        buildToolsVersion = rootProject.ext.buildToolsVersion
+        applicationId = "com.authgear.sdk.exampleapp.capacitor"
+        minSdkVersion = rootProject.ext.minSdkVersion
+        targetSdkVersion = rootProject.ext.targetSdkVersion
         if (project.hasProperty("VERSION_CODE")) {
-            versionCode Integer.parseInt(project.findProperty("VERSION_CODE"))
+            versionCode = Integer.parseInt(project.findProperty("VERSION_CODE"))
         } else {
-            versionCode 1
+            versionCode = 1
         }
-        versionName "1.0"
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
     signingConfigs {
         if (project.hasProperty("STORE_FILE")) {
             release {
-                storeFile file(project.findProperty("STORE_FILE"))
-                storePassword project.findProperty("STORE_PASSWORD")
-                keyAlias project.findProperty("KEY_ALIAS")
-                keyPassword project.findProperty("KEY_PASSWORD")
+                storeFile = file(project.findProperty("STORE_FILE"))
+                storePassword = project.findProperty("STORE_PASSWORD")
+                keyAlias = project.findProperty("KEY_ALIAS")
+                keyPassword = project.findProperty("KEY_PASSWORD")
             }
         }
     }
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             if (project.hasProperty("STORE_FILE")) {
-                signingConfig signingConfigs.release
+                signingConfig = signingConfigs.release
             }
         }
     }
