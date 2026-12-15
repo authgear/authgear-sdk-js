@@ -1,10 +1,14 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import authgearWeb from "@authgear/web";
 import { useIonRouter } from "@ionic/react";
 import { readClientID, readEndpoint, readIsSSOEnabled } from "../storage";
 
 export default function OAuthRedirect() {
   const router = useIonRouter();
+  // The authorization code can be exchanged only once. Effects can run more
+  // than once (React.StrictMode in development, or when router changes),
+  // so make sure we finish only once.
+  const started = useRef(false);
 
   const finishAuthentication = useCallback(async () => {
     const clientID = readClientID();
@@ -26,6 +30,10 @@ export default function OAuthRedirect() {
   }, [router]);
 
   useEffect(() => {
+    if (started.current) {
+      return;
+    }
+    started.current = true;
     finishAuthentication();
   }, [finishAuthentication]);
 
