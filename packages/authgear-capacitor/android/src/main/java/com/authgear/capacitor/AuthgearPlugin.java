@@ -3,7 +3,6 @@ package com.authgear.capacitor;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 
 import androidx.activity.result.ActivityResult;
@@ -509,16 +508,15 @@ public class AuthgearPlugin extends Plugin {
     }
 
     private Integer readColorInt(PluginCall call, String key) {
-        if (call.hasOption(key)) {
-            String s = call.getString(key);
-            long l = Long.parseLong(s, 16);
-            int a = (int) ((l >> 24) & 0xff);
-            int r = (int) ((l >> 16) & 0xff);
-            int g = (int) ((l >> 8) &0xff);
-            int b = (int) (l & 0xff);
-            return Color.argb(a, r, g, b);
+        return parseColorInt(call.getString(key));
+    }
+
+    // hex is AARRGGBB.
+    static Integer parseColorInt(String hex) {
+        if (hex == null) {
+            return null;
         }
-        return null;
+        return (int) Long.parseLong(hex, 16);
     }
 
     private void reject(PluginCall call, Exception e) {
