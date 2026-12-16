@@ -63,6 +63,9 @@
     },
     "eslint": {
       "minimatch": "^11.0.4"
+    },
+    "@capacitor/cli": {
+      "tar": "^8.0.2"
     }
   }
 }
