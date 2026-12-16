@@ -58,7 +58,8 @@
   },
   "overrides": {
     "@microsoft/api-extractor": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.4",
+      "semver": "^7.8.6"
     },
     "metro": "0.84.5",
     "metro-config": "0.84.5",
