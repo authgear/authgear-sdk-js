@@ -253,6 +253,15 @@ function Root() {
     };
   }, [delegate]);
 
+  const onClickOpenPasskeySettings = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      authgear.open(Page.Passkey).catch((err) => setError(err));
+    },
+    []
+  );
+
   const onClickOpenSettings = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
       e.preventDefault();
@@ -728,6 +737,13 @@ function Root() {
             onClick={onClickOpenSettings}
           >
             Open Settings
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={onClickOpenPasskeySettings}
+          >
+            Manage Passkeys
           </button>
           <button
             className="button"
