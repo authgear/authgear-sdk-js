@@ -642,6 +642,10 @@ export enum Page {
    */
   Settings = "/settings",
   /**
+   * The path of the page in Authgear where the user manages their passkeys.
+   */
+  Passkey = "/settings/passkey",
+  /**
    * The path of the indenties page in Authgear.
    *
    * @deprecated Use {@link Page.Settings} if you want a list of identities.

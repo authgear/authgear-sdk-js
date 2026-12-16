@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `Page.Passkey`: with `open()`, shows the page where the user lists, adds and removes their passkeys.
+
 ### Fixed
 
 - **react-native, capacitor:** `open()` and `openURL()` asked the server for an authorization code, which replaced the code verifier of a login started earlier. They now ask for no code, as on web and in the native SDKs.
