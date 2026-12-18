@@ -24,7 +24,11 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  # A vulnerable dependency fails this job only, so it does not hide the result of the checks.
+  # The audits do not run on tags, so that a newly published advisory cannot block a release.
+  # They still run on every branch and pull request.
+  audit:
+    if: ${{ github.ref_type != 'tag' }}
     runs-on: macos-15
     steps:
     - uses: actions/checkout@v4
@@ -34,42 +38,56 @@ jobs:
     - uses: ruby/setup-ruby@v1
       with:
         bundler-cache: true
+    - run: make ruby-audit
+    - run: npm audit --audit-level=critical
+      if: ${{ !cancelled() }}
+    - run: npm audit --audit-level=critical
+      working-directory: ./website
+      if: ${{ !cancelled() }}
+
+  checks:
+    runs-on: macos-15
+    steps:
+    - uses: actions/checkout@v4
+    - id: node
+      uses: actions/setup-node@v6
+      with:
+        node-version-file: "./.tool-versions"
+    - id: ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        bundler-cache: true
     - run: node --version
     - run: npm --version
-    # The vulnerability audits do not run on tags, so that a newly published
-    # advisory cannot block a release. They still run on every branch and pull request.
-    - run: make ruby-audit
-      if: ${{ github.ref_type != 'tag' }}
-    - run: sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
-    - run: npm ci
-    - run: npm ci
+    - id: xcode
+      run: sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
+    - id: npm-ci
+      run: npm ci
+    - id: website-npm-ci
+      run: npm ci
       working-directory: ./website
-    - run: npm audit --audit-level=critical
-      if: ${{ !cancelled() && github.ref_type != 'tag' }}
-    - run: npm audit --audit-level=critical
-      working-directory: ./website
-      if: ${{ !cancelled() && github.ref_type != 'tag' }}
+    # Each check runs even if another check failed, once the setup it needs succeeded.
     - run: npm run check-tidy
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.npm-ci.outcome == 'success' }}
     - run: npm run format
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.npm-ci.outcome == 'success' }}
     - run: npm run lint
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.npm-ci.outcome == 'success' }}
     - run: npm run typecheck
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.npm-ci.outcome == 'success' }}
     - run: npm run test
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.npm-ci.outcome == 'success' }}
     - run: npm run verify
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.npm-ci.outcome == 'success' && steps.xcode.outcome == 'success' }}
     - run: npm run build
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.npm-ci.outcome == 'success' }}
     - run: make docs
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.npm-ci.outcome == 'success' && steps.website-npm-ci.outcome == 'success' }}
 
   publish:
     if: ${{ github.ref_type == 'tag' }}
     runs-on: macos-15
-    needs: test
+    needs: checks
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v6
@@ -94,7 +112,7 @@ jobs:
 
   webapp-image:
     runs-on: ubuntu-24.04
-    needs: test
+    needs: checks
     steps:
     - uses: actions/checkout@v4
     - run: make build-image
@@ -153,7 +171,7 @@ jobs:
 
   react_native_ios:
     if: ${{ github.repository == 'authgear/authgear-sdk-js' && github.event_name == 'push' }}
-    needs: test
+    needs: checks
     # When we change the runner image, the ruby version will change too.
     # We need to update .tool-versions to make them the same.
     # See https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md
@@ -188,7 +206,7 @@ jobs:
 
   react_native_android:
     if: ${{ github.repository == 'authgear/authgear-sdk-js' && github.event_name == 'push' }}
-    needs: test
+    needs: checks
     # When we change the runner image, the available Android build tools versions will also change.
     # We need to update build.gradle too.
     # See https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md
@@ -224,7 +242,7 @@ jobs:
 
   capacitor_ios:
     if: ${{ github.repository == 'authgear/authgear-sdk-js' && github.event_name == 'push' }}
-    needs: test
+    needs: checks
     runs-on: macos-15
     steps:
     - uses: actions/checkout@v4
@@ -257,7 +275,7 @@ jobs:
 
   capacitor_android:
     if: ${{ github.repository == 'authgear/authgear-sdk-js' && github.event_name == 'push' }}
-    needs: test
+    needs: checks
     runs-on: macos-15
     steps:
     - uses: actions/checkout@v4
