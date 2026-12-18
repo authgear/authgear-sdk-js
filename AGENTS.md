@@ -52,7 +52,8 @@ Integration code is whatever builds or reads what crosses a boundary: the author
 
 - **When you add or change an option, a parameter or a message, add or update a test that pins the exact wire format.** Set the option and assert the whole query, body or payload the other side receives (`toEqual` on the decoded object), not just that the new key is present, so an extra or dropped key fails too.
 - **Read it the way the other side reads it.** Decode with the server's rules (in a query, `+` is a space, then percent-decoding, as in Go's `url.ParseQuery`), and use values with `+`, `&`, `=`, `%`, `#`, spaces and non-ASCII where a value comes from the app or the user.
-- **Test the pure function, not the network.** Build the request in a pure `@internal` function and test that. If the code you change mixes building a request with fetching, storage or a native call, split out the building part first, keeping the public API unchanged; don't add fakes for `fetch`, storage or native modules.
+- **Test what a public call sends over HTTP.** Drive the public API on a real container with a faked `fetch` (`configure({ fetch })`), and assert the URL, method, headers, query and body of each request, and what is decoded from the response. Fake only the transport and what the test environment can't provide (the native module, `window`), through a module mock or an internal seam that leaves the public API unchanged; keep everything between the public call and the transport real. A pure function test can cover a builder's edge cases, but does not replace this test.
+- **Build the container through the package's shared test helper.** A test of any public method gets its real container, fake server and request recorder from the package's `createTestAuthgear()`. When a test needs a fake the helper lacks (a native method, a storage item, a response), add it to the helper or to the shared fakes in `@authgear/core`, keeping them free of any one feature; never copy fakes into a test file.
 - **Take the expected values from the spec.** Copy parameter names and values from the server spec (`docs/specs/` in authgear-server, or its code where the spec is silent) into the test rather than from the SDK constant or helper under test, so a typo in the SDK fails the test.
 - **A known bug stays visible.** If a test exposes a bug you are not fixing in the same change, keep the correct assertion in `it.failing(...)` with a `// Known bug: ...` comment, and mention it in the PR. When the bug is fixed, the test fails and must become a plain `it`.
 
@@ -95,7 +96,7 @@ All packages share one version. Follow README.md "Releasing" and `write-changelo
 
 - Consumer-visible change: `CHANGELOG.md` has a bullet under `## Unreleased` (`write-changelog`).
 - TypeScript changes: `npm run typecheck`, `npm run lint`, `npx jest <touched dir>`; then `npm run build` if exports or types changed.
-- Integration code changes: a test in the same diff that fails without the change (see "Unit tests for integration code").
+- Integration code changes: a test in the same diff that fails without the change, and for a request, one that drives the public call (see "Unit tests for integration code").
 - Native changes: `npm run verify` for Capacitor; for React Native, build the example app. State plainly which platforms you could not build.
 - Public API change: update the example apps that call it and the other platform containers.
 - Run what `.github/workflows/*` runs for what you touched. If a command cannot run locally (no simulator, SDK or credentials), say so instead of claiming it passed.
