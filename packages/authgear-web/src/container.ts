@@ -13,6 +13,8 @@ import {
   Page,
   PromptOption,
   SettingsAction,
+  Authflow,
+  _ContainerAuthflowDelegate,
   type InterAppSharedStorage,
 } from "@authgear/core";
 import {
@@ -145,6 +147,14 @@ export class WebContainer {
   delegate?: WebContainerDelegate;
 
   /**
+   * Runs an Authentication Flow with your own UI instead of AuthUI.
+   * It needs `sessionType: "refresh_token"`, because a flow creates no cookie session.
+   *
+   * @public
+   */
+  readonly authflow: Authflow;
+
+  /**
    *
    * Unique ID for this container.
    * @defaultValue "default"
@@ -234,6 +244,40 @@ export class WebContainer {
     this.sharedStorage = new PersistentInterAppSharedStorage();
 
     this.sessionType = "refresh_token";
+
+    this.authflow = new Authflow(
+      new _ContainerAuthflowDelegate(this.baseContainer, {
+        checkTokenFlowSupported: () => {
+          if (this.sessionType !== "refresh_token") {
+            throw new AuthgearError(
+              'The Authflow API needs sessionType: "refresh_token". A flow creates no cookie session.'
+            );
+          }
+        },
+        // The web client has no DPoP.
+        computeDPoPJKT: async () => null,
+        makeAnonymousPromotionLoginHint: async () => {
+          const refreshToken = await this.tokenStorage.getRefreshToken(
+            this.name
+          );
+          if (refreshToken == null) {
+            return undefined;
+          }
+          const { promotion_code } =
+            await this.baseContainer.apiClient.anonymousUserPromotionCode(
+              this.sessionType,
+              refreshToken
+            );
+          return `https://authgear.com/login_hint?type=anonymous&promotion_code=${encodeURIComponent(
+            promotion_code
+          )}`;
+        },
+        tokenRequestExtras: async () => ({}),
+        // The new tokens replace the anonymous session's, and the web keeps no key.
+        didAuthenticate: async () => {},
+        didPromote: async () => {},
+      })
+    );
   }
 
   /**
@@ -985,7 +1029,7 @@ export class WebContainer {
   async authorizeEndpoint(options: AuthenticateOptions): Promise<string> {
     // Use shared session cookie by default for first-party web apps.
     const responseType =
-      options.responseType ?? this.sessionType === "cookie" ? "none" : "code";
+      options.responseType ?? (this.sessionType === "cookie" ? "none" : "code");
     const { scopes, ...rest } = options;
     const scope = this.baseContainer.getAuthenticateScopes({
       requestOfflineAccess: this.sessionType === "refresh_token",
