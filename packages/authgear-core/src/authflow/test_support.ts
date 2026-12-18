@@ -106,3 +106,34 @@ export class FakeDelegate implements _AuthflowDelegate {
     this.calls.push("didPromote");
   }
 }
+
+/** The client ID of the container tests of Authflow, with the characters that a form and a JSON body must encode. */
+export const AUTHFLOW_TEST_CLIENT_ID = "client id+&=%#é";
+
+export const AUTHFLOW_TEST_REQUEST_URI =
+  "urn:ietf:params:oauth:request_uri:a+b&c";
+
+/** What the server answers to a login that reaches its first step. */
+export const AUTHFLOW_LOGIN_RESPONSES = {
+  "POST /oauth2/par": {
+    status: 201,
+    json: { request_uri: AUTHFLOW_TEST_REQUEST_URI, expires_in: 60 },
+  },
+  "POST /api/v1/authentication_flows": {
+    status: 200,
+    json: {
+      result: {
+        state_token: "state+token",
+        type: "login",
+        name: "default",
+        action: {
+          type: "identify",
+          data: {
+            type: "identification_data",
+            options: [{ identification: "email" }],
+          },
+        },
+      },
+    },
+  },
+};

@@ -1,11 +1,19 @@
 /* global jest, beforeEach, afterEach, globalThis */
 import {
+  OAuthError,
   _BaseContainer,
   _BaseAPIClient,
   _buildAuthorizationURL,
   _OIDCAuthenticationRequest,
 } from "@authgear/core";
+import {
+  AUTHFLOW_LOGIN_RESPONSES,
+  AUTHFLOW_TEST_CLIENT_ID,
+  AUTHFLOW_TEST_REQUEST_URI,
+} from "../../authgear-core/src/authflow/test_support";
+import { codeChallengeOf, serverForm } from "../../authgear-core/src/test_http";
 import { WebContainer } from "./container";
+import { createTestAuthgear } from "./test_authgear";
 
 // The query of url decoded the way the server decodes it (Go's
 // url.ParseQuery: + is a space, then percent-decoding).
@@ -178,6 +186,104 @@ describe("WebContainer.authflow", () => {
         "login_hint",
         "https://authgear.com/login_hint?type=anonymous&promotion_code=a%2Bb",
       ],
+    ]);
+  });
+});
+
+describe("WebContainer.authflow over HTTP", () => {
+  const configure = {
+    sessionType: "refresh_token" as const,
+    resource: "https://api.example.com/a?b=c&d=e",
+    scopes: ["api:read"],
+  };
+
+  it("login sends the PAR, then creates the flow with its request_uri, and decodes the first state", async () => {
+    const { authgear, requests } = await createTestAuthgear({
+      clientID: AUTHFLOW_TEST_CLIENT_ID,
+      responses: AUTHFLOW_LOGIN_RESPONSES,
+      configure,
+    });
+
+    const state = await authgear.authflow.login({ uiLocales: ["zh-HK", "en"] });
+
+    expect(
+      requests.map(({ method, url, headers }) => ({
+        method,
+        url,
+        contentType: headers["content-type"],
+        dpop: headers["dpop"],
+      }))
+    ).toEqual([
+      {
+        method: "GET",
+        url: "https://auth.example.com/.well-known/openid-configuration",
+        contentType: undefined,
+        dpop: undefined,
+      },
+      {
+        method: "POST",
+        url: "https://auth.example.com/oauth2/par",
+        contentType: "application/x-www-form-urlencoded",
+        dpop: undefined,
+      },
+      {
+        method: "POST",
+        url: "https://auth.example.com/api/v1/authentication_flows",
+        contentType: "application/json",
+        dpop: undefined,
+      },
+    ]);
+    const par = serverForm(requests[1].body);
+    expect(par).toEqual({
+      client_id: "client id+&=%#é",
+      response_type: "code",
+      scope:
+        "openid https://authgear.com/scopes/full-access offline_access api:read",
+      code_challenge_method: "S256",
+      code_challenge: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      ui_locales: "zh-HK en",
+      resource: "https://api.example.com/a?b=c&d=e",
+    });
+    // The challenge is of the verifier the flow keeps for the code exchange.
+    expect(par["code_challenge"]).toEqual(
+      codeChallengeOf(state._context.codeVerifier ?? "")
+    );
+    expect(JSON.parse(requests[2].body)).toEqual({
+      type: "login",
+      name: "default",
+      oauth: {
+        request_uri: AUTHFLOW_TEST_REQUEST_URI,
+        client_id: "client id+&=%#é",
+      },
+    });
+    expect(state.stateToken).toEqual("state+token");
+    expect(state.type).toEqual("login");
+    expect(state.name).toEqual("default");
+    expect(state.isFinished).toEqual(false);
+    expect(state.action.type).toEqual("identify");
+    const data = state.action.data;
+    if (data.type !== "identification_data") {
+      throw new Error(`unexpected data type ${data.type}`);
+    }
+    expect(data.options.map((o) => o.identification)).toEqual(["email"]);
+  });
+
+  it("login rejects with the OAuthError of a failed PAR, and creates no flow", async () => {
+    const { authgear, requests } = await createTestAuthgear({
+      clientID: AUTHFLOW_TEST_CLIENT_ID,
+      responses: {
+        "POST /oauth2/par": { status: 429, json: { error: "x_rate_limited" } },
+      },
+      configure,
+    });
+
+    const error = await authgear.authflow.login().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(OAuthError);
+    expect((error as OAuthError).error).toEqual("x_rate_limited");
+    expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
+      "GET https://auth.example.com/.well-known/openid-configuration",
+      "POST https://auth.example.com/oauth2/par",
     ]);
   });
 });
