@@ -293,9 +293,14 @@ describe("Authflow", () => {
         resource: "https://default.example.com/",
         dpop_jkt: "jkt",
       });
-      expect(d.requests[0].body).toEqual(
-        '{"type":"login","name":"default","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc"}}'
-      );
+      expect(JSON.parse(d.requests[0].body)).toEqual({
+        type: "login",
+        name: "default",
+        oauth: {
+          request_uri: "urn:ietf:params:oauth:request_uri:abc",
+          client_id: "clientID",
+        },
+      });
       expect(s._context.createdFlowType).toEqual("login");
       expect(s._context.codeVerifier).toEqual("verifier1");
     });

@@ -60,11 +60,18 @@ export function _authflowAuthorizationBody(p: {
 export function _authflowCreateBody(
   type: AuthflowType,
   name: string,
-  options: { requestUri?: string; urlQuery?: string }
+  options: {
+    oauth?: { requestUri: string; clientID: string };
+    urlQuery?: string;
+  }
 ): string {
   const body: Record<string, unknown> = { type, name };
-  if (options.requestUri != null) {
-    body["oauth"] = { request_uri: options.requestUri };
+  if (options.oauth != null) {
+    // The server checks that client_id is the client that pushed the request.
+    body["oauth"] = {
+      request_uri: options.oauth.requestUri,
+      client_id: options.oauth.clientID,
+    };
   }
   if (options.urlQuery != null) {
     body["url_query"] = options.urlQuery;

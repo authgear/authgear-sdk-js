@@ -142,12 +142,22 @@ describe("_authflowAuthorizationBody", () => {
 describe("_authflowCreateBody", () => {
   it("is the body of a create with an authorization request", () => {
     expect(
-      _authflowCreateBody("login", "default", {
-        requestUri: "urn:ietf:params:oauth:request_uri:abc",
-      })
-    ).toEqual(
-      '{"type":"login","name":"default","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc"}}'
-    );
+      JSON.parse(
+        _authflowCreateBody("login", "default", {
+          oauth: {
+            requestUri: "urn:ietf:params:oauth:request_uri:abc",
+            clientID: "client id+&=%#é",
+          },
+        })
+      )
+    ).toEqual({
+      type: "login",
+      name: "default",
+      oauth: {
+        request_uri: "urn:ietf:params:oauth:request_uri:abc",
+        client_id: "client id+&=%#é",
+      },
+    });
   });
 
   it("is the body of an account recovery with a url_query", () => {
