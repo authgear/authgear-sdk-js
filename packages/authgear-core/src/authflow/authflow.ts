@@ -308,7 +308,7 @@ export class Authflow {
     const result = await delegate.authflowRequest(
       AUTHFLOW_CREATE_PATH,
       _authflowCreateBody(flowType, options?.name ?? "default", {
-        requestUri: par.request_uri,
+        oauth: { requestUri: par.request_uri, clientID },
       })
     );
     return _decodeAuthflowState(result, {
