@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+<a name="v7.3.0"></a>
+## [v7.3.0](https://github.com/authgear/authgear-sdk-js/compare/v7.2.0...v7.3.0) (2026-12-22)
+
 ### Added
 
 - **react-native, capacitor:** `bridgeAllowedOrigins` in
@@ -36,6 +39,9 @@
 - **capacitor:** On Android 16 and later, in apps that target SDK 36, the
   back gesture in `WebKitWebViewUIImplementation` goes back one page
   instead of cancelling authentication.
+- **react-native:** On iOS, the page in `WebKitWebViewUIImplementation` no
+  longer extends under the navigation bar, where its sticky or fixed header
+  could sit behind the back and close buttons.
 
 <a name="v7.2.0"></a>
 ## [v7.2.0](https://github.com/authgear/authgear-sdk-js/compare/v7.1.0...v7.2.0) (2026-12-03)
