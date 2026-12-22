@@ -11,6 +11,10 @@
   page can show the passkey sheet in the app, so list only origins you control.
 - **capacitor:** Supports Capacitor 8, with CocoaPods and Swift Package
   Manager. Capacitor 6 and 7 are still supported.
+- **react-native:** Swift Package Manager support. Apps on React Native 0.87
+  or later that use Swift Package Manager, the default for new apps since
+  0.89, can now add the SDK; before, `npx react-native spm` failed because
+  the SDK had no `Package.swift`. Apps that use CocoaPods are not affected.
 
 ### Changed
 
