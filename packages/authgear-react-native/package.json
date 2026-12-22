@@ -10,6 +10,7 @@
   "files": [
     "android",
     "authgear-react-native.podspec",
+    "Package.swift",
     "dist/authgear-react-native.js",
     "index.d.ts",
     "ios",
@@ -42,5 +43,8 @@
     "android": {
       "javaPackageName": "com.authgear.reactnative"
     }
+  },
+  "swiftpmConfig": {
+    "name": "AuthgearReactNative"
   }
 }

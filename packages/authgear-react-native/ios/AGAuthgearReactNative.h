@@ -8,7 +8,12 @@
 #import <LocalAuthentication/LocalAuthentication.h>
 
 #ifdef RCT_NEW_ARCH_ENABLED
+// Swift Package Manager serves the codegen header under its spec name.
+#if __has_include(<AuthgearReactNativeSpec/AuthgearReactNativeSpec.h>)
+#import <AuthgearReactNativeSpec/AuthgearReactNativeSpec.h>
+#else
 #import "AuthgearReactNativeSpec.h"
+#endif
 @interface AGAuthgearReactNative : NativeAuthgearReactNativeSpecBase <NativeAuthgearReactNativeSpec>
 #else
 #import <React/RCTBridgeModule.h>
