@@ -5,6 +5,8 @@ import {
   type TokenStorage,
   type UserInfo,
   AuthgearError,
+  Authflow,
+  _ContainerAuthflowDelegate,
   CancelError,
   OAuthError,
   SessionState,
@@ -133,13 +135,13 @@ export interface ConfigureOptions {
   fetch?: typeof window.fetch;
 
   /**
-   * Default resource indicator (RFC 8707) for authenticate(), promoteAnonymousUser(), authenticateAnonymously(), authenticateBiometric() and makePreAuthenticatedURL().
+   * Default resource indicator (RFC 8707) for authenticate(), authenticateBiometric() and makePreAuthenticatedURL().
    * It is used only when the call does not specify its own `resource`, which replaces this default.
    */
   resource?: string;
 
   /**
-   * Default scopes of the API Resource given in `resource`, used by authenticate(), promoteAnonymousUser(), authenticateAnonymously() and authenticateBiometric().
+   * Default scopes of the API Resource given in `resource`, used by authenticate() and authenticateBiometric().
    * They are used only when the call does not specify its own `scopes`, which replaces this default.
    *
    * They are always merged with the scopes required by the SDK.
@@ -268,6 +270,13 @@ export class CapacitorContainer {
     return this.baseContainer.accessToken;
   }
 
+  /**
+   * Runs an Authentication Flow with your own UI instead of AuthUI.
+   *
+   * @public
+   */
+  readonly authflow: Authflow;
+
   constructor(options?: ContainerOptions) {
     const o = {
       ...options,
@@ -302,6 +311,23 @@ export class CapacitorContainer {
     this.tokenStorage = new PersistentTokenStorage();
     this.sharedStorage = sharedStorage;
     this.uiImplementation = new DeviceBrowserUIImplementation();
+
+    this.authflow = new Authflow(
+      new _ContainerAuthflowDelegate(this.baseContainer, {
+        platform: () => getPlatform(),
+        computeDPoPJKT: async () => this.dpopProvider.computeJKT(),
+        makeAnonymousPromotionLoginHint: async () => {
+          throw new AuthgearError(
+            "Anonymous users are not supported by @authgear/capacitor."
+          );
+        },
+        tokenRequestExtras: async () => ({
+          x_device_info: await getXDeviceInfo(),
+        }),
+        didAuthenticate: async () => this.disableBiometric(),
+        didPromote: async () => {},
+      })
+    );
   }
 
   /**
@@ -822,7 +848,8 @@ export class CapacitorContainer {
     const { scopes, ...rest } = options;
     const oidcRequest: _OIDCAuthenticationRequest = {
       ...rest,
-      responseType: "code",
+      // openURL asks for "none": opening a settings page must not issue a code.
+      responseType: rest.responseType ?? "code",
       scope: this.baseContainer.getAuthenticateScopes({
         requestOfflineAccess: true,
         additionalScopes: scopes,

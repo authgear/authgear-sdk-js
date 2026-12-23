@@ -85,3 +85,7 @@ Refers to Info.plist (in XCode -> Project -> Info -> URL Types) in demo app
 
 For Android:
 Refers to AndroidManifest.xml in demo app
+
+## Authenticate Natively
+
+The "Authenticate Natively" button opens a list of flows that run in the app's own UI with `authgear.authflow`, without AuthUI. Each flow is in `src/nativeauth/`, with the `authgear.yaml` config it needs in a comment at the top of its file; `NativeAuthPage.tsx` has the project config that every flow needs.

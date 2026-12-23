@@ -24,6 +24,114 @@ export function _removeTrailingSlash(s: string): string {
 }
 
 /**
+ * The `result` of a response of the API, or the error it carries.
+ *
+ * @internal
+ */
+export async function _readAPIResult(response: Response): Promise<any> {
+  let jsonBody;
+  try {
+    jsonBody = await response.json();
+  } catch {
+    if (response.status < 200 || response.status >= 300) {
+      throw new ServerError(
+        "unexpected status code",
+        "InternalError",
+        "UnexpectedError",
+        {
+          status_code: response.status,
+        }
+      );
+    } else {
+      throw new ServerError(
+        "failed to decode response JSON",
+        "InternalError",
+        "UnexpectedError"
+      );
+    }
+  }
+
+  // An error response of the Authentication Flow API carries the current state as `result` too.
+  // The error decides.
+  if (jsonBody["error"]) {
+    throw _decodeError(jsonBody["error"]);
+  } else if (jsonBody["result"]) {
+    return jsonBody["result"];
+  }
+
+  throw _decodeError(undefined);
+}
+
+/**
+ * The `request_uri` and `expires_in` of a response of the Pushed Authorization Request endpoint, or the error it carries.
+ * The server answers 201, so unlike other OIDC requests, any 2xx is success.
+ *
+ * @internal
+ */
+export function _readPARResponse(
+  status: number,
+  json: any
+): { request_uri: string; expires_in: number } {
+  if (status < 200 || status >= 300) {
+    throw new OAuthError({
+      error: json["error"],
+      error_description: json["error_description"],
+    });
+  }
+  if (json == null || typeof json["request_uri"] !== "string") {
+    throw new ServerError(
+      "unexpected response: no request_uri",
+      "InternalError",
+      "UnexpectedError",
+      { status_code: status }
+    );
+  }
+  return { request_uri: json["request_uri"], expires_in: json["expires_in"] };
+}
+
+/**
+ * The form body of a token request. It leaves out every empty value, so a code
+ * exchanged for an Authentication Flow, which has no `redirect_uri`, sends none.
+ *
+ * @internal
+ */
+export function _oidcTokenRequestBody(req: _OIDCTokenRequest): string {
+  const query = new URLSearchParams();
+  query.append("grant_type", req.grant_type);
+  query.append("client_id", req.client_id);
+  const appendKeyAsString = (key: keyof _OIDCTokenRequest) => {
+    const value = req[key];
+    if (value) {
+      if (typeof value !== "string") {
+        throw new Error("value is not a string");
+      }
+      query.append(key, value);
+    }
+  };
+  for (const k of [
+    "code",
+    "redirect_uri",
+    "code_verifier",
+    "refresh_token",
+    "jwt",
+    "x_device_info",
+    "requested_token_type",
+    "subject_token",
+    "subject_token_type",
+    "actor_token",
+    "actor_token_type",
+    "audience",
+    "resource",
+  ] as (keyof _OIDCTokenRequest)[]) {
+    appendKeyAsString(k);
+  }
+  if (req.scope != null) {
+    query.append("scope", req.scope.join(" "));
+  }
+  return query.toString();
+}
+
+/**
  * @internal
  */
 export class _BaseAPIClient {
@@ -174,35 +282,7 @@ export class _BaseAPIClient {
       body: body,
     });
 
-    let jsonBody;
-    try {
-      jsonBody = await response.json();
-    } catch {
-      if (response.status < 200 || response.status >= 300) {
-        throw new ServerError(
-          "unexpected status code",
-          "InternalError",
-          "UnexpectedError",
-          {
-            status_code: response.status,
-          }
-        );
-      } else {
-        throw new ServerError(
-          "failed to decode response JSON",
-          "InternalError",
-          "UnexpectedError"
-        );
-      }
-    }
-
-    if (jsonBody["result"]) {
-      return jsonBody["result"];
-    } else if (jsonBody["error"]) {
-      throw _decodeError(jsonBody["error"]);
-    }
-
-    throw _decodeError(undefined);
+    return _readAPIResult(response);
   }
 
   protected async _post(
@@ -272,38 +352,6 @@ export class _BaseAPIClient {
 
   async _oidcTokenRequest(req: _OIDCTokenRequest): Promise<_OIDCTokenResponse> {
     const config = await this._fetchOIDCConfiguration();
-    const query = new URLSearchParams();
-    query.append("grant_type", req.grant_type);
-    query.append("client_id", req.client_id);
-    const appendKeyAsString = (key: keyof _OIDCTokenRequest) => {
-      const value = req[key];
-      if (value) {
-        if (typeof value !== "string") {
-          throw new Error("value is not a string");
-        }
-        query.append(key, value);
-      }
-    };
-    for (const k of [
-      "code",
-      "redirect_uri",
-      "code_verifier",
-      "refresh_token",
-      "jwt",
-      "x_device_info",
-      "requested_token_type",
-      "subject_token",
-      "subject_token_type",
-      "actor_token",
-      "actor_token_type",
-      "audience",
-      "resource",
-    ] as (keyof _OIDCTokenRequest)[]) {
-      appendKeyAsString(k);
-    }
-    if (req.scope != null) {
-      query.append("scope", req.scope.join(" "));
-    }
     const headers: Record<string, string> = {
       "content-type": "application/x-www-form-urlencoded",
     };
@@ -317,7 +365,7 @@ export class _BaseAPIClient {
     return this._fetchOIDCJSON(config.token_endpoint, {
       method: "POST",
       headers,
-      body: query.toString(),
+      body: _oidcTokenRequestBody(req),
       mode: "cors",
       credentials,
     });
@@ -396,6 +444,51 @@ export class _BaseAPIClient {
   async getEndpointOrigin(): Promise<string> {
     const config = await this._fetchOIDCConfiguration();
     return new URL(config.authorization_endpoint).origin;
+  }
+
+  /**
+   * Sends a Pushed Authorization Request, and returns the `request_uri` the server answers with.
+   * It sends no access token.
+   */
+  async _pushedAuthorizationRequest(
+    body: string
+  ): Promise<{ request_uri: string; expires_in: number }> {
+    const origin = await this.getEndpointOrigin();
+    const response = await this._fetchWithoutRefresh(origin + "/oauth2/par", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body,
+      mode: "cors",
+      credentials: "omit",
+    });
+    let json;
+    try {
+      json = await response.json();
+    } catch {
+      throw new ServerError(
+        "failed to decode response JSON",
+        "InternalError",
+        "UnexpectedError",
+        { status_code: response.status }
+      );
+    }
+    return _readPARResponse(response.status, json);
+  }
+
+  /**
+   * POSTs `body`, a JSON string, to `path` of the Authentication Flow API, and returns the `result` of the response.
+   * It sends no access token, and no cookie.
+   */
+  async _authflowRequest(path: string, body: string): Promise<unknown> {
+    const origin = await this.getEndpointOrigin();
+    const response = await this._fetchWithoutRefresh(origin + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+      mode: "cors",
+      credentials: "omit",
+    });
+    return _readAPIResult(response);
   }
 
   async appSessionToken(

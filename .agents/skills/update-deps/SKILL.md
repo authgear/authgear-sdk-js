@@ -132,7 +132,7 @@ If a dependency update affects native mobile tooling, note any heavier validatio
 
 ## Run Local CI Checks Before Completing
 
-After all audits and per-project verifications pass, run the full local CI suite from the repo root before declaring the task done. These mirror the `test` job in `.github/workflows/ci.yaml`.
+After all audits and per-project verifications pass, run the full local CI suite from the repo root before declaring the task done. These mirror the `audit` and `checks` jobs in `.github/workflows/ci.yaml`.
 
 Run each command individually and capture its exit code explicitly. **Never pipe a CI command through `tail`, `grep`, or any filter** — doing so returns the filter's exit code, not the command's, silently hiding failures.
 

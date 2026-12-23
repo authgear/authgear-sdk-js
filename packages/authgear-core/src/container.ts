@@ -116,6 +116,125 @@ export function _getAuthTime(
 }
 
 /**
+ * Builds the authorization URL from the authorization endpoint. It does no IO,
+ * so the URL the server receives can be tested.
+ *
+ * @internal
+ */
+// eslint-disable-next-line complexity
+export function _buildAuthorizationURL(params: {
+  authorizationEndpoint: string;
+  clientID: string;
+  isSSOEnabled: boolean;
+  codeChallenge?: string;
+  request: _OIDCAuthenticationRequest;
+}): string {
+  const { authorizationEndpoint, clientID, isSSOEnabled, codeChallenge } =
+    params;
+  const options = params.request;
+  const query = new URLSearchParams();
+
+  query.append("response_type", options.responseType);
+  if (codeChallenge != null) {
+    query.append("code_challenge_method", "S256");
+    query.append("code_challenge", codeChallenge);
+  }
+
+  if (options.responseMode != null) {
+    query.append("response_mode", options.responseMode);
+  }
+
+  if (options.scope != null) {
+    query.append("scope", options.scope.join(" "));
+  }
+
+  query.append("client_id", clientID);
+  query.append("redirect_uri", options.redirectURI);
+  if (options.state != null) {
+    query.append("state", options.state);
+  }
+  if (options.xState != null) {
+    query.append("x_state", options.xState);
+  }
+  if (options.prompt != null) {
+    if (typeof options.prompt === "string") {
+      query.append("prompt", options.prompt);
+    } else if (options.prompt.length > 0) {
+      query.append("prompt", options.prompt.join(" "));
+    }
+  }
+  if (options.loginHint != null) {
+    query.append("login_hint", options.loginHint);
+  }
+  if (options.uiLocales != null) {
+    query.append("ui_locales", options.uiLocales.join(" "));
+  }
+  if (options.colorScheme != null) {
+    query.append("x_color_scheme", options.colorScheme);
+  }
+  if (options.idTokenHint != null) {
+    query.append("id_token_hint", options.idTokenHint);
+  }
+  if (options.maxAge != null) {
+    query.append("max_age", String(options.maxAge));
+  }
+  if (options.wechatRedirectURI != null) {
+    query.append("x_wechat_redirect_uri", options.wechatRedirectURI);
+  }
+  if (options.platform != null) {
+    query.append("x_platform", options.platform);
+  }
+  if (options.page != null) {
+    query.append("x_page", options.page);
+  }
+  if (options.oauthProviderAlias != null) {
+    query.append("x_oauth_provider_alias", options.oauthProviderAlias);
+  }
+  if (options.xSettingsAction != null) {
+    query.append("x_settings_action", options.xSettingsAction);
+  }
+  if (options.xSettingsActionQuery != null) {
+    // URLSearchParams turns undefined into "undefined", so drop absent values.
+    const entries = Object.entries(options.xSettingsActionQuery).filter(
+      (entry): entry is [string, string] => entry[1] != null
+    );
+    if (entries.length > 0) {
+      query.append(
+        "x_settings_action_query",
+        new URLSearchParams(entries).toString()
+      );
+    }
+  }
+  if (options.xPreAuthenticatedURLToken != null) {
+    query.append(
+      "x_pre_authenticated_url_token",
+      options.xPreAuthenticatedURLToken
+    );
+  }
+  if (options.dpopJKT != null) {
+    query.append("dpop_jkt", options.dpopJKT);
+  }
+  if (options.resource != null) {
+    query.append("resource", options.resource);
+  }
+
+  if (!isSSOEnabled) {
+    // For backward compatibility
+    // If the developer updates the SDK but not the server
+    query.append("x_suppress_idp_session_cookie", "true");
+  }
+  query.append("x_sso_enabled", isSSOEnabled ? "true" : "false");
+  if (options.authenticationFlowGroup != null) {
+    query.append(
+      "x_authentication_flow_group",
+      options.authenticationFlowGroup
+    );
+  }
+
+  return `${authorizationEndpoint}?${query.toString()}`;
+}
+
+/**
  * Base Container
  *
  * @internal
@@ -218,11 +337,17 @@ export class _BaseContainer<T extends _BaseAPIClient> {
   }
 
   // eslint-disable-next-line class-methods-use-this
-  getReauthenticateScopes(): string[] {
+  getReauthenticateScopes(additionalScopes?: string[]): string[] {
     // offline_access is not needed because we don't want a new refresh token to be generated
     // device_sso and pre-authenticated-url is also not needed,
     // because no new session should be generated so the scopes are not important.
-    return ["openid", "https://authgear.com/scopes/full-access"];
+    const scopes = ["openid", "https://authgear.com/scopes/full-access"];
+    for (const scope of additionalScopes ?? []) {
+      if (!scopes.includes(scope)) {
+        scopes.push(scope);
+      }
+    }
+    return scopes;
   }
 
   // eslint-disable-next-line class-methods-use-this
@@ -454,7 +579,6 @@ export class _BaseContainer<T extends _BaseAPIClient> {
     return new URL(config.authorization_endpoint);
   }
 
-  // eslint-disable-next-line complexity
   async authorizeEndpoint(
     options: _OIDCAuthenticationRequest
   ): Promise<string> {
@@ -464,10 +588,9 @@ export class _BaseContainer<T extends _BaseAPIClient> {
     }
 
     const config = await this.apiClient._fetchOIDCConfiguration();
-    const query = new URLSearchParams();
 
+    let codeChallenge: string | undefined;
     const responseType = options.responseType;
-    query.append("response_type", responseType);
     if (
       responseType === "code" ||
       responseType === "urn:authgear:params:oauth:response-type:settings-action"
@@ -478,103 +601,16 @@ export class _BaseContainer<T extends _BaseAPIClient> {
         this.name,
         codeVerifier.verifier
       );
-
-      query.append("code_challenge_method", "S256");
-      query.append("code_challenge", codeVerifier.challenge);
+      codeChallenge = codeVerifier.challenge;
     }
 
-    if (options.responseMode != null) {
-      query.append("response_mode", options.responseMode);
-    }
-
-    if (options.scope != null) {
-      query.append("scope", options.scope.join(" "));
-    }
-
-    query.append("client_id", clientID);
-    query.append("redirect_uri", options.redirectURI);
-    if (options.state != null) {
-      query.append("state", options.state);
-    }
-    if (options.xState != null) {
-      query.append("x_state", options.xState);
-    }
-    if (options.prompt != null) {
-      if (typeof options.prompt === "string") {
-        query.append("prompt", options.prompt);
-      } else if (options.prompt.length > 0) {
-        query.append("prompt", options.prompt.join(" "));
-      }
-    }
-    if (options.loginHint != null) {
-      query.append("login_hint", options.loginHint);
-    }
-    if (options.uiLocales != null) {
-      query.append("ui_locales", options.uiLocales.join(" "));
-    }
-    if (options.colorScheme != null) {
-      query.append("x_color_scheme", options.colorScheme);
-    }
-    if (options.idTokenHint != null) {
-      query.append("id_token_hint", options.idTokenHint);
-    }
-    if (options.maxAge != null) {
-      query.append("max_age", String(options.maxAge));
-    }
-    if (options.wechatRedirectURI != null) {
-      query.append("x_wechat_redirect_uri", options.wechatRedirectURI);
-    }
-    if (options.platform != null) {
-      query.append("x_platform", options.platform);
-    }
-    if (options.page != null) {
-      query.append("x_page", options.page);
-    }
-    if (options.oauthProviderAlias != null) {
-      query.append("x_oauth_provider_alias", options.oauthProviderAlias);
-    }
-    if (options.xSettingsAction != null) {
-      query.append("x_settings_action", options.xSettingsAction);
-    }
-    if (options.xSettingsActionQuery != null) {
-      // URLSearchParams turns undefined into "undefined", so drop absent values.
-      const entries = Object.entries(options.xSettingsActionQuery).filter(
-        (entry): entry is [string, string] => entry[1] != null
-      );
-      if (entries.length > 0) {
-        query.append(
-          "x_settings_action_query",
-          new URLSearchParams(entries).toString()
-        );
-      }
-    }
-    if (options.xPreAuthenticatedURLToken != null) {
-      query.append(
-        "x_pre_authenticated_url_token",
-        options.xPreAuthenticatedURLToken
-      );
-    }
-    if (options.dpopJKT != null) {
-      query.append("dpop_jkt", options.dpopJKT);
-    }
-    if (options.resource != null) {
-      query.append("resource", options.resource);
-    }
-
-    if (!this.isSSOEnabled) {
-      // For backward compatibility
-      // If the developer updates the SDK but not the server
-      query.append("x_suppress_idp_session_cookie", "true");
-    }
-    query.append("x_sso_enabled", this.isSSOEnabled ? "true" : "false");
-    if (options.authenticationFlowGroup != null) {
-      query.append(
-        "x_authentication_flow_group",
-        options.authenticationFlowGroup
-      );
-    }
-
-    return `${config.authorization_endpoint}?${query.toString()}`;
+    return _buildAuthorizationURL({
+      authorizationEndpoint: config.authorization_endpoint,
+      clientID,
+      isSSOEnabled: this.isSSOEnabled,
+      codeChallenge,
+      request: options,
+    });
   }
 
   async _finishAuthentication(
@@ -617,17 +653,14 @@ export class _BaseContainer<T extends _BaseAPIClient> {
       const codeVerifier = await this._delegate.storage.getOIDCCodeVerifier(
         this.name
       );
-      tokenResponse = await this.apiClient._oidcTokenRequest({
-        ...tokenRequest,
-        grant_type: "authorization_code",
-        code: code,
-        redirect_uri: redirectURI,
-        client_id: clientID,
-        code_verifier: codeVerifier ?? "",
+      const exchanged = await this._exchangeCode({
+        code,
+        redirectURI,
+        codeVerifier: codeVerifier ?? "",
+        tokenRequest,
       });
-      userInfo = await this.apiClient._oidcUserInfoRequest(
-        tokenResponse.access_token
-      );
+      userInfo = exchanged.userInfo;
+      tokenResponse = exchanged.tokenResponse;
     }
 
     if (tokenResponse) {
@@ -678,25 +711,61 @@ export class _BaseContainer<T extends _BaseAPIClient> {
       this.name
     );
 
-    const { id_token, access_token } = await this.apiClient._oidcTokenRequest({
-      ...tokenRequest,
-      grant_type: "authorization_code",
-      code: code,
-      redirect_uri: redirectURI,
-      client_id: clientID,
-      code_verifier: codeVerifier ?? "",
+    const userInfo = await this._exchangeCodeForReauthentication({
+      code,
+      redirectURI,
+      codeVerifier: codeVerifier ?? "",
+      tokenRequest,
     });
-
-    const userInfo = await this.apiClient._oidcUserInfoRequest(access_token);
-
-    if (id_token != null) {
-      this.idToken = id_token;
-    }
 
     return {
       userInfo,
       state: params.get("state") ?? undefined,
     };
+  }
+
+  /**
+   * Exchanges an authorization code for tokens, and fetches the user info.
+   * It saves nothing. `redirectURI` is absent for the code of an Authentication Flow.
+   */
+  async _exchangeCode(options: {
+    code: string;
+    redirectURI?: string;
+    codeVerifier: string;
+    tokenRequest?: Partial<_OIDCTokenRequest>;
+  }): Promise<{ userInfo: UserInfo; tokenResponse: _OIDCTokenResponse }> {
+    const clientID = this.clientID;
+    if (clientID == null) {
+      throw new AuthgearError("missing client ID");
+    }
+    const tokenResponse = await this.apiClient._oidcTokenRequest({
+      ...options.tokenRequest,
+      grant_type: "authorization_code",
+      code: options.code,
+      redirect_uri: options.redirectURI,
+      client_id: clientID,
+      code_verifier: options.codeVerifier,
+    });
+    const userInfo = await this.apiClient._oidcUserInfoRequest(
+      tokenResponse.access_token
+    );
+    return { userInfo, tokenResponse };
+  }
+
+  /**
+   * Exchanges the code of a reauthentication, replaces the in-memory ID token, and returns the user info.
+   */
+  async _exchangeCodeForReauthentication(options: {
+    code: string;
+    redirectURI?: string;
+    codeVerifier: string;
+    tokenRequest?: Partial<_OIDCTokenRequest>;
+  }): Promise<UserInfo> {
+    const { userInfo, tokenResponse } = await this._exchangeCode(options);
+    if (tokenResponse.id_token != null) {
+      this.idToken = tokenResponse.id_token;
+    }
+    return userInfo;
   }
 
   async _finishSettingsAction(
