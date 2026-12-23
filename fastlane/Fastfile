@@ -17,7 +17,7 @@ platform :ios do
     xcodebuild(
       build: true,
       destination: "generic/platform=iOS Simulator",
-      workspace: "./example/capacitor/ios/App/App.xcworkspace",
+      project: "./example/capacitor/ios/App/App.xcodeproj",
       scheme: "App",
     )
   end
@@ -25,7 +25,7 @@ platform :ios do
   lane :capacitor_build_ios_app do |options|
     build_app(
       destination: "generic/platform=iOS",
-      workspace: "./example/capacitor/ios/App/App.xcworkspace",
+      project: "./example/capacitor/ios/App/App.xcodeproj",
       scheme: "App",
       configuration: "Release",
       export_options: "./example/capacitor/ios/App/ExportOptions.plist",

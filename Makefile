@@ -134,7 +134,7 @@ capacitor-npm-audit:
 	cd ./example/capacitor; \
 		npm audit
 
-# npx cap sync runs `bundle exec pod install` under the hood.
+# npx cap sync updates the Swift packages of the iOS app.
 .PHONY: capacitor-build-js
 capacitor-build-js:
 	cd ./example/capacitor; \
