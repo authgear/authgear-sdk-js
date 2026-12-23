@@ -702,6 +702,15 @@ const HomeScreen: React.FC = () => {
       .catch(err => showError(err));
   }, [showError, colorScheme]);
 
+  const openPasskeySettings = useCallback(() => {
+    authgear
+      .open(Page.Passkey, {
+        colorScheme: colorScheme as ColorScheme,
+        wechatRedirectURI,
+      })
+      .catch(err => showError(err));
+  }, [showError, colorScheme]);
+
   const changePassword = useCallback(async () => {
     await authgear.refreshIDToken();
     authgear
@@ -1070,6 +1079,13 @@ const HomeScreen: React.FC = () => {
           <Button
             title="Open Settings"
             onPress={openSettings}
+            disabled={!initialized || !loggedIn}
+          />
+        </View>
+        <View style={styles.button}>
+          <Button
+            title="Manage Passkeys"
+            onPress={openPasskeySettings}
             disabled={!initialized || !loggedIn}
           />
         </View>

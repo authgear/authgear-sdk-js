@@ -609,6 +609,21 @@ function AuthgearDemo() {
     }
   }, [showError]);
 
+  const openPasskeySettings = useCallback(async () => {
+    setLoading(true);
+    if (isPlatformWeb()) {
+      await authgearWeb.open(WebPage.Passkey);
+    } else {
+      try {
+        await authgearCapacitor.open(CapacitorPage.Passkey);
+      } catch (e) {
+        showError(e);
+      } finally {
+        setLoading(false);
+      }
+    }
+  }, [showError]);
+
   const changePassword = useCallback(async () => {
     if (isPlatformWeb()) {
       // Not implemented.
@@ -1008,6 +1023,16 @@ function AuthgearDemo() {
     [openSettings]
   );
 
+  const onClickOpenPasskeySettings = useCallback(
+    (e: MouseEvent<HTMLIonButtonElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      openPasskeySettings();
+    },
+    [openPasskeySettings]
+  );
+
   const onClickChangePassword = useCallback(
     (e: MouseEvent<HTMLIonButtonElement>) => {
       e.preventDefault();
@@ -1310,6 +1335,13 @@ function AuthgearDemo() {
           onClick={onClickOpenSettings}
         >
           Open settings
+        </IonButton>
+        <IonButton
+          className="button"
+          disabled={!initialized || !loggedIn}
+          onClick={onClickOpenPasskeySettings}
+        >
+          Manage passkeys
         </IonButton>
         {isPlatformWeb() ? null : (
           <IonButton
